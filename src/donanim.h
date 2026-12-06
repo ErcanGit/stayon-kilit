@@ -1,0 +1,90 @@
+#pragma once
+// Kilidin donanım modülleri (Arduino/Bluefruit). Protokol kararları lib/kilit_protokol'da.
+#include <Arduino.h>
+#include "kalici_kayit.h"
+#include "kilit_protokol.h"
+#include "olay_yayini.h"
+
+#define KILIT_SURUM_ANA 0
+#define KILIT_SURUM_ARA 1
+#define KILIT_SURUM_YAMA 0
+
+// Ana döngüyü uyandırır (kesmeden ya da görevden çağrılabilir).
+void uyandir();
+
+// ---- Kalıcı kayıt (InternalFileSystem) ----
+namespace kalici {
+bool baslat();
+bool yukle(kilit::KaliciKayit& k);
+bool kaydet(const kilit::KaliciKayit& k);
+void sil();
+}  // namespace kalici
+
+// ---- Yazılım saati: RTC tabanlı millis() ile sayar. 0 = ayarlanmamış (sayılmaz) ----
+namespace saat {
+void baslat(uint32_t kayitli);
+uint32_t simdi();
+void ileriAl(uint32_t yeni);  // yalnız ileri; geri gitmez
+void sifirla();
+}  // namespace saat
+
+// ---- Motor: DRV8837, zamanlı darbe ----
+namespace motor {
+void baslat();
+bool ac();          // açma döngüsünü başlatır (açma darbesi → açık bekleme → kapama darbesi)
+void isle();
+bool calisiyor();   // döngü sürüyor mu (hızlı uyanma gerekir)
+const char* durumAdi();
+}  // namespace motor
+
+// ---- LED + buzzer kısa desenler ----
+namespace gosterge {
+enum Desen : uint8_t { YOK, ACILDI, RET, AYAR, PIL_ZAYIF, ACILIS };
+void baslat();
+void goster(Desen d);
+void isle();
+bool calisiyor();
+}  // namespace gosterge
+
+// ---- Kilidin anahtarları (5 giriş, kesmeyle) ----
+namespace anahtarlar {
+struct Durum {
+  bool kol = false, dil = false, surgu = false, mekanik = false, kurcalama = false;
+  bool okundu = false;
+};
+void baslat();
+// Kararlı yeni durum varsa true (sıçrama süzülür).
+bool isle(Durum& yeni);
+const Durum& simdiki();
+bool bekliyor();
+}  // namespace anahtarlar
+
+// ---- Pil ölçümü ----
+namespace pil {
+uint16_t olcMv();
+}
+
+// ---- BLE: GATT servisi + bağlanılabilir yayın + BTHome olay yayını ----
+namespace ble {
+void baslat();
+// Bekleyen komut varsa kopyalar.
+bool komutAl(uint8_t* paket, uint16_t& uz, uint16_t& baglanti);
+void sonucGonder(uint16_t baglanti, uint8_t kod, uint32_t sayac);
+void durumYaz(const kilit::Durum& d);
+// Olay yayını içeriği değişti: yeniden şifreleyip yayınlar (3 sn sık, sonra 1 sn).
+void olayYayinla(const kilit::OlayDurumu& d);
+void isle(const kilit::OlayDurumu& d);
+void macAl(uint8_t mac[6]);  // görünen sırayla
+bool bagli();
+}  // namespace ble
+
+// ---- USB seri konsol ----
+namespace konsol {
+void isle();
+}
+
+// ---- main.cpp'deki ortak durum (konsol kullanır) ----
+extern kilit::KaliciKayit kayit;
+bool kayitKaydet();
+void olayYenile();
+kilit::Durum durumTopla();

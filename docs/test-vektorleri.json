@@ -1,0 +1,197 @@
+{
+  "aciklama": "StayOn kilit protokolü test vektörleri (docs/Protokol.md). araclar/vektor_uret.py üretir.",
+  "surum": 1,
+  "rfc4493": {
+    "anahtar": "2b7e151628aed2a6abf7158809cf4f3c",
+    "ornekler": [
+      {
+        "mesaj": "",
+        "cmac": "bb1d6929e95937287fa37d129b756746"
+      },
+      {
+        "mesaj": "6bc1bee22e409f96e93d7e117393172a",
+        "cmac": "070a16b46b4d4144f79bdd9dd04a287c"
+      },
+      {
+        "mesaj": "6bc1bee22e409f96e93d7e117393172aae2d8a571e03ac9c9eb76fac45af8e5130c81c46a35ce411",
+        "cmac": "dfa66747de9ae63030ca32611497c827"
+      },
+      {
+        "mesaj": "6bc1bee22e409f96e93d7e117393172aae2d8a571e03ac9c9eb76fac45af8e5130c81c46a35ce411e5fbc1191a0a52eff69f2445df4f9b17ad2b417be66c3710",
+        "cmac": "51f0bebf7e3b9d92fc49741779363cfe"
+      }
+    ]
+  },
+  "komutlar": [
+    {
+      "ad": "ac",
+      "anahtar": "000102030405060708090a0b0c0d0e0f",
+      "islem": 1,
+      "sayac": 1,
+      "zaman": 1796000000,
+      "gecerlilik": 30,
+      "veri": "",
+      "paket": "01010100000000c90c6b1e0000075782e118aba185"
+    },
+    {
+      "ad": "ac_buyuk_sayac",
+      "anahtar": "000102030405060708090a0b0c0d0e0f",
+      "islem": 1,
+      "sayac": 4000000000,
+      "zaman": 1796000005,
+      "gecerlilik": 30,
+      "veri": "",
+      "paket": "010100286bee05c90c6b1e00002ed046be0ff9bea5"
+    },
+    {
+      "ad": "dnd_ac",
+      "anahtar": "000102030405060708090a0b0c0d0e0f",
+      "islem": 2,
+      "sayac": 2,
+      "zaman": 1796000010,
+      "gecerlilik": 30,
+      "veri": "01",
+      "paket": "0102020000000ac90c6b1e000101ef1fc0670e1a416b"
+    },
+    {
+      "ad": "dnd_kapat",
+      "anahtar": "000102030405060708090a0b0c0d0e0f",
+      "islem": 2,
+      "sayac": 3,
+      "zaman": 1796000020,
+      "gecerlilik": 30,
+      "veri": "00",
+      "paket": "01020300000014c90c6b1e000100f4c3f2e251c6117e"
+    }
+  ],
+  "dogrulama": [
+    {
+      "ad": "ilk_komut_saat_ayarlanir",
+      "paket": "01010a00000000c90c6b1e0000553bb3aaca1ebb77",
+      "son_sayac": 0,
+      "kilit_saati": 0,
+      "sonuc": 0,
+      "yeni_sayac": 10,
+      "yeni_saat": 1796000000
+    },
+    {
+      "ad": "saat_geride_ileri_alinir",
+      "paket": "01010a00000000c90c6b1e0000553bb3aaca1ebb77",
+      "son_sayac": 5,
+      "kilit_saati": 1795996400,
+      "sonuc": 0,
+      "yeni_sayac": 10,
+      "yeni_saat": 1796000000
+    },
+    {
+      "ad": "saat_pencere_icinde",
+      "paket": "01010a00000000c90c6b1e0000553bb3aaca1ebb77",
+      "son_sayac": 5,
+      "kilit_saati": 1796000030,
+      "sonuc": 0,
+      "yeni_sayac": 10,
+      "yeni_saat": 1796000030
+    },
+    {
+      "ad": "sure_doldu",
+      "paket": "01010a00000000c90c6b1e0000553bb3aaca1ebb77",
+      "son_sayac": 5,
+      "kilit_saati": 1796000031,
+      "sonuc": 3,
+      "yeni_sayac": 5,
+      "yeni_saat": 1796000031
+    },
+    {
+      "ad": "tekrar_esit",
+      "paket": "01010a00000000c90c6b1e0000553bb3aaca1ebb77",
+      "son_sayac": 10,
+      "kilit_saati": 1796000000,
+      "sonuc": 2,
+      "yeni_sayac": 10,
+      "yeni_saat": 1796000000
+    },
+    {
+      "ad": "tekrar_kucuk",
+      "paket": "01010a00000000c90c6b1e0000553bb3aaca1ebb77",
+      "son_sayac": 11,
+      "kilit_saati": 1796000000,
+      "sonuc": 2,
+      "yeni_sayac": 11,
+      "yeni_saat": 1796000000
+    },
+    {
+      "ad": "baska_anahtar",
+      "paket": "01010a00000000c90c6b1e0000e8b5a45f5ca98c68",
+      "son_sayac": 0,
+      "kilit_saati": 1796000000,
+      "sonuc": 1,
+      "yeni_sayac": 0,
+      "yeni_saat": 1796000000
+    },
+    {
+      "ad": "bozuk_mac",
+      "paket": "01010a00000000c90c6b1e0000553bb3aaca1ebb76",
+      "son_sayac": 0,
+      "kilit_saati": 1796000000,
+      "sonuc": 1,
+      "yeni_sayac": 0,
+      "yeni_saat": 1796000000
+    },
+    {
+      "ad": "kisa",
+      "paket": "01010a00000000c90c6b",
+      "son_sayac": 0,
+      "kilit_saati": 1796000000,
+      "sonuc": 4,
+      "yeni_sayac": 0,
+      "yeni_saat": 1796000000
+    },
+    {
+      "ad": "uzun",
+      "paket": "01010a00000000c90c6b1e0000553bb3aaca1ebb7700",
+      "son_sayac": 0,
+      "kilit_saati": 1796000000,
+      "sonuc": 4,
+      "yeni_sayac": 0,
+      "yeni_saat": 1796000000
+    },
+    {
+      "ad": "yanlis_surum",
+      "paket": "02010a00000000c90c6b1e0000553bb3aaca1ebb77",
+      "son_sayac": 0,
+      "kilit_saati": 1796000000,
+      "sonuc": 4,
+      "yeni_sayac": 0,
+      "yeni_saat": 1796000000
+    },
+    {
+      "ad": "bilinmeyen_islem",
+      "paket": "01070b00000000c90c6b1e0000257cd473580756b5",
+      "son_sayac": 0,
+      "kilit_saati": 1796000000,
+      "sonuc": 4,
+      "yeni_sayac": 0,
+      "yeni_saat": 1796000000
+    }
+  ],
+  "sonuclar": [
+    {
+      "kod": 0,
+      "sayac": 1,
+      "paket": "0001000000",
+      "metin": "0:1"
+    },
+    {
+      "kod": 2,
+      "sayac": 10,
+      "paket": "020a000000",
+      "metin": "2:10"
+    },
+    {
+      "kod": 9,
+      "sayac": 4000000000,
+      "paket": "0900286bee",
+      "metin": "9:4000000000"
+    }
+  ]
+}

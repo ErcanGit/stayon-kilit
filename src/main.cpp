@@ -1,0 +1,158 @@
+// StayOn kilit ana kartı — F0 yazılımı (nRF52840).
+// Akış: BLE "komut" yazılır → lib/kilit_protokol::dogrula (biçim → imza → tekrar → süre) → kabulse sayaç ve saat
+// ÖNCE kalıcı belleğe yazılır, SONRA motor çalışır → "sonuc" bildirimi. Anahtar değişiklikleri BTHome şifreli
+// yayınla duyurulur. Ayrıntı: docs/Protokol.md.
+#include <Arduino.h>
+#include "donanim.h"
+
+using namespace kilit;
+
+KaliciKayit kayit;
+
+static SemaphoreHandle_t uyanSemafor = nullptr;
+static uint16_t sonPilMv = 0;
+static uint32_t sonPilOlcumMs = 0;
+static uint32_t sonDurumYazMs = 0;
+static constexpr uint32_t PIL_OLCUM_ARALIGI_MS = 10UL * 60 * 1000;
+static constexpr uint32_t SAAT_KAYIT_ARALIGI_SN = 3600;
+static constexpr uint8_t PIL_ZAYIF_YUZDE = 15;
+
+void uyandir() {
+  if (!uyanSemafor) return;
+  if (__get_IPSR() != 0) {
+    BaseType_t uyandirildi = pdFALSE;
+    xSemaphoreGiveFromISR(uyanSemafor, &uyandirildi);
+    portYIELD_FROM_ISR(uyandirildi);
+  } else {
+    xSemaphoreGive(uyanSemafor);
+  }
+}
+
+bool kayitKaydet() {
+  kayit.saat = saat::simdi() > kayit.saat ? saat::simdi() : kayit.saat;
+  return kalici::kaydet(kayit);
+}
+
+static OlayDurumu olayDurumu() {
+  const anahtarlar::Durum& a = anahtarlar::simdiki();
+  OlayDurumu d;
+  d.pilYuzde = pilYuzdesi(sonPilMv);
+  // Dil anahtarı etkin = kapı kapalı (dil karşılıkta). Deneme kilidinde doğrulanmalı.
+  d.kapiAcik = a.okundu && !a.dil;
+  d.surguKilitli = a.okundu && a.surgu;
+  return d;
+}
+
+void olayYenile() { ble::olayYayinla(olayDurumu()); }
+
+Durum durumTopla() {
+  Durum d;
+  d.pilMv = sonPilMv;
+  d.surumAna = KILIT_SURUM_ANA;
+  d.surumAra = KILIT_SURUM_ARA;
+  d.surumYama = KILIT_SURUM_YAMA;
+  d.sonSayac = kayit.sonSayac;
+  d.saat = saat::simdi();
+  const anahtarlar::Durum& a = anahtarlar::simdiki();
+  d.surgu = !a.okundu ? SURGU_BILINMIYOR : (a.surgu ? SURGU_KILITLI : SURGU_ACIK);
+  return d;
+}
+
+static void pilOlc(bool olayaBildir) {
+  const uint8_t onceki = pilYuzdesi(sonPilMv);
+  sonPilMv = pil::olcMv();
+  sonPilOlcumMs = millis();
+  const uint8_t simdi = pilYuzdesi(sonPilMv);
+  if (olayaBildir && simdi != onceki) olayYenile();
+}
+
+// Komutu karara bağlar ve yürütür; sonuç kodu döner.
+static uint8_t komutIsle(const uint8_t* paket, uint16_t uz, uint32_t& sayac) {
+  sayac = 0;
+  sayacAl(paket, uz, sayac);
+  Komut k;
+  if (!kayit.anahtarVar) {
+    // Anahtarsız kilit hiçbir imzayı doğrulayamaz (sıfır anahtar varsayılmaz).
+    return coz(paket, uz, k) && (k.islem == ISLEM_AC || k.islem == ISLEM_DND) ? IMZA : BICIM;
+  }
+  KilitSayaclari s;
+  s.sonSayac = kayit.sonSayac;
+  s.saat = saat::simdi();
+  const Sonuc karar = dogrula(kayit.anahtar, paket, uz, s, k);
+  if (karar != ACILDI) return karar;
+
+  // Kabul: önce kalıcı belleğe (elektrik kesilirse aynı komut tekrar kullanılamasın), sonra işlem.
+  kayit.sonSayac = s.sonSayac;
+  saat::ileriAl(s.saat);
+  if (k.islem == ISLEM_DND) kayit.dnd = k.veriUz >= 1 && k.veri[0] != 0;
+  if (!kayitKaydet()) {
+    // Sayaç RAM'de ilerledi (bu açılışta tekrar yok) ama kalıcı değil: güvenli tarafta kal, işlem yürütülmez.
+    Serial.println("HATA: kayit yazilamadi, islem yurutulmedi");
+    return MOTOR;
+  }
+  if (k.islem == ISLEM_AC) return motor::ac() ? ACILDI : MOTOR;
+  return ACILDI;  // DND: ayar kaydedildi (personel kartı uyarısı F1)
+}
+
+void setup() {
+  Serial.begin(115200);
+  uyanSemafor = xSemaphoreCreateBinary();
+
+  // Çıkışları önce güvenli konuma al: motor sürücüsü uykuda, okuyucu kapalı.
+  motor::baslat();
+  gosterge::baslat();
+
+  if (!kalici::baslat()) Serial.println("HATA: InternalFS acilamadi");
+  if (!kalici::yukle(kayit)) kayit = KaliciKayit();
+  saat::baslat(kayit.saat);
+
+  anahtarlar::baslat();
+  pilOlc(false);
+  ble::baslat();
+  olayYenile();
+  ble::durumYaz(durumTopla());
+
+  Serial.printf("StayOn kilit %d.%d.%d hazir (anahtar %s). 'yardim' yazin.\n", KILIT_SURUM_ANA, KILIT_SURUM_ARA,
+                KILIT_SURUM_YAMA, kayit.anahtarVar ? "var" : "YOK");
+}
+
+void loop() {
+  // Bekleme: işler sürerken 10 ms, konsol açıkken 50 ms, yoksa 1 sn (kesme ya da BLE yazması uyandırır).
+  const bool etkin = motor::calisiyor() || gosterge::calisiyor() || anahtarlar::bekliyor();
+  xSemaphoreTake(uyanSemafor, pdMS_TO_TICKS(etkin ? 10 : (Serial ? 50 : 1000)));
+
+  konsol::isle();
+
+  uint8_t paket[EN_COK_KOMUT + 1];
+  uint16_t uz = 0, baglanti = 0;
+  if (ble::komutAl(paket, uz, baglanti)) {
+    uint32_t sayac = 0;
+    const uint8_t kod = komutIsle(paket, uz, sayac);
+    ble::sonucGonder(baglanti, kod, sayac);
+    gosterge::goster(kod == ACILDI ? (paket[1] == ISLEM_AC ? gosterge::ACILDI : gosterge::AYAR) : gosterge::RET);
+    Serial.printf("komut: sayac %lu -> %u (%s)\n", (unsigned long)sayac, kod, sonucAdi(kod));
+    ble::durumYaz(durumTopla());
+  }
+
+  anahtarlar::Durum yeni;
+  if (anahtarlar::isle(yeni)) {
+    Serial.printf("anahtarlar: kol %d dil %d surgu %d mekanik %d kurcalama %d\n", yeni.kol, yeni.dil, yeni.surgu,
+                  yeni.mekanik, yeni.kurcalama);
+    olayYenile();
+    ble::durumYaz(durumTopla());
+  }
+
+  motor::isle();
+  gosterge::isle();
+  ble::isle(olayDurumu());
+
+  if (millis() - sonPilOlcumMs >= PIL_OLCUM_ARALIGI_MS && !motor::calisiyor()) {
+    pilOlc(true);
+    if (pilYuzdesi(sonPilMv) < PIL_ZAYIF_YUZDE) gosterge::goster(gosterge::PIL_ZAYIF);
+  }
+  if (saat::simdi() >= kayit.saat + SAAT_KAYIT_ARALIGI_SN && kayit.saat != 0) kayitKaydet();
+  if (ble::bagli() && millis() - sonDurumYazMs >= 1000) {
+    sonDurumYazMs = millis();
+    ble::durumYaz(durumTopla());
+  }
+}
