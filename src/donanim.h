@@ -2,11 +2,12 @@
 // Kilidin donanım modülleri (Arduino/Bluefruit). Protokol kararları lib/kilit_protokol'da.
 #include <Arduino.h>
 #include "kalici_kayit.h"
+#include "kart_kaydi.h"
 #include "kilit_protokol.h"
 #include "olay_yayini.h"
 
 #define KILIT_SURUM_ANA 0
-#define KILIT_SURUM_ARA 1
+#define KILIT_SURUM_ARA 3
 #define KILIT_SURUM_YAMA 0
 
 // Ana döngüyü uyandırır (kesmeden ya da görevden çağrılabilir).
@@ -77,6 +78,18 @@ void isle(const kilit::OlayDurumu& d);
 void macAl(uint8_t mac[6]);  // görünen sırayla
 bool bagli();
 }  // namespace ble
+
+// ---- Kart okuyucu (CLRC663, src/okuyucu.cpp; donanımda denenmedi) ----
+namespace okuyucu {
+void baslat();
+// Alanda ISO-DEP destekli, 7 bayt UID'li kart varsa seçer (sonra aktar kullanılabilir).
+bool kartBul(uint8_t uid[7], uint8_t& uidUz);
+// desfire::Aktar imzası
+size_t aktar(void* baglam, const uint8_t* apdu, size_t uz, uint8_t* yanit, size_t kapasite);
+void birak();  // kartı bırak, okuyucuyu kapat
+// desfire::Rastgele imzası (nRF52 donanım RNG'si)
+void rastgele(void* baglam, uint8_t* cikti, size_t n);
+}  // namespace okuyucu
 
 // ---- USB seri konsol ----
 namespace konsol {

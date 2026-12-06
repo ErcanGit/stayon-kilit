@@ -30,10 +30,22 @@ bool coz(const uint8_t* paket, size_t uz, Komut& k) {
   return true;
 }
 
+bool veriGecerli(uint8_t islem, const uint8_t* veri, size_t uz) {
+  switch (islem) {
+    case ISLEM_AC:
+    case ISLEM_KARA_TEMIZLE: return uz == 0;
+    case ISLEM_DND: return uz == 1 && veri[0] <= 1;
+    case ISLEM_SERI: return uz == 4;
+    case ISLEM_KARA_EKLE: return uz > 0 && uz <= 8 * KARA_EN_COK_EKLE && uz % 8 == 0;
+    case ISLEM_KAT: return uz == 1 && veri[0] <= EN_COK_KAT;
+  }
+  return false;
+}
+
 Sonuc dogrula(const uint8_t anahtar[16], const uint8_t* paket, size_t uz, KilitSayaclari& s, Komut& k) {
   Komut c;
   // 1. Biçim
-  if (!coz(paket, uz, c) || (c.islem != ISLEM_AC && c.islem != ISLEM_DND)) return BICIM;
+  if (!coz(paket, uz, c) || !veriGecerli(c.islem, c.veri, c.veriUz)) return BICIM;
   // 2. İmza
   uint8_t etiket[16];
   cmac(anahtar, paket, uz - MAC_UZ, etiket);

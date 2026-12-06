@@ -1,8 +1,11 @@
-// StayOn kilit ana kartı — F0 yazılımı (nRF52840).
+// StayOn kilit ana kartı — F1 yazılımı (nRF52840).
 // Akış: BLE "komut" yazılır → lib/kilit_protokol::dogrula (biçim → imza → tekrar → süre) → kabulse sayaç ve saat
 // ÖNCE kalıcı belleğe yazılır, SONRA motor çalışır → "sonuc" bildirimi. Anahtar değişiklikleri BTHome şifreli
-// yayınla duyurulur. Ayrıntı: docs/Protokol.md.
+// yayınla duyurulur.
+// Kart (F1): okuyucu yoklanır → DESFire okuma (desfire::kartOku) → kartKarar → kabulse (min_seri değiştiyse önce
+// kaydedilir) motor. Kart kuralları imzalı BLE ayarlarıyla (işlem 3–6) değişir. Ayrıntı: docs/Protokol.md.
 #include <Arduino.h>
+#include "desfire.h"
 #include "donanim.h"
 
 using namespace kilit;
@@ -16,6 +19,12 @@ static uint32_t sonDurumYazMs = 0;
 static constexpr uint32_t PIL_OLCUM_ARALIGI_MS = 10UL * 60 * 1000;
 static constexpr uint32_t SAAT_KAYIT_ARALIGI_SN = 3600;
 static constexpr uint8_t PIL_ZAYIF_YUZDE = 15;
+static constexpr uint32_t KART_YOKLAMA_MS = 300;     // F1 masa denemesi; F2'de LPCD + IRQ
+static constexpr uint32_t AYNI_KART_BEKLEME_MS = 2000;
+static uint32_t sonYoklamaMs = 0;
+static uint32_t sonKartMs = 0;
+static uint8_t sonKartUid[7] = {0};
+static KartOlayi sonKartOlayi;   // olay yayınında (StayOn kapı olayları); açılışta no 0
 
 void uyandir() {
   if (!uyanSemafor) return;
@@ -40,6 +49,7 @@ static OlayDurumu olayDurumu() {
   // Dil anahtarı etkin = kapı kapalı (dil karşılıkta). Deneme kilidinde doğrulanmalı.
   d.kapiAcik = a.okundu && !a.dil;
   d.surguKilitli = a.okundu && a.surgu;
+  d.kart = sonKartOlayi;
   return d;
 }
 
@@ -73,7 +83,7 @@ static uint8_t komutIsle(const uint8_t* paket, uint16_t uz, uint32_t& sayac) {
   Komut k;
   if (!kayit.anahtarVar) {
     // Anahtarsız kilit hiçbir imzayı doğrulayamaz (sıfır anahtar varsayılmaz).
-    return coz(paket, uz, k) && (k.islem == ISLEM_AC || k.islem == ISLEM_DND) ? IMZA : BICIM;
+    return coz(paket, uz, k) && veriGecerli(k.islem, k.veri, k.veriUz) ? IMZA : BICIM;
   }
   KilitSayaclari s;
   s.sonSayac = kayit.sonSayac;
@@ -84,14 +94,57 @@ static uint8_t komutIsle(const uint8_t* paket, uint16_t uz, uint32_t& sayac) {
   // Kabul: önce kalıcı belleğe (elektrik kesilirse aynı komut tekrar kullanılamasın), sonra işlem.
   kayit.sonSayac = s.sonSayac;
   saat::ileriAl(s.saat);
-  if (k.islem == ISLEM_DND) kayit.dnd = k.veriUz >= 1 && k.veri[0] != 0;
+  if (k.islem == ISLEM_DND) kayit.dnd = k.veri[0] != 0;
+  ayarUygula(kayit.kart, k.islem, k.veri, k.veriUz, saat::simdi());  // islem 3–6; diğerlerinde etkisiz
   if (!kayitKaydet()) {
     // Sayaç RAM'de ilerledi (bu açılışta tekrar yok) ama kalıcı değil: güvenli tarafta kal, işlem yürütülmez.
     Serial.println("HATA: kayit yazilamadi, islem yurutulmedi");
     return MOTOR;
   }
   if (k.islem == ISLEM_AC) return motor::ac() ? ACILDI : MOTOR;
-  return ACILDI;  // DND: ayar kaydedildi (personel kartı uyarısı F1)
+  return ACILDI;  // DND ve kart ayarları kaydedildi
+}
+
+// Okuyucuyu yoklar; kart varsa okur ve karara bağlar. Sonuç kodu (kart yoksa -1); kartId kayıttaki kimlik.
+static int kartIsle(uint32_t& kartId) {
+  kartId = 0;
+  uint8_t uid[7], uidUz = 0;
+  if (!okuyucu::kartBul(uid, uidUz)) {
+    okuyucu::birak();
+    return -1;
+  }
+  // Kart alanda dururken tekrar tekrar açmasın.
+  if (memcmp(uid, sonKartUid, 7) == 0 && millis() - sonKartMs < AYNI_KART_BEKLEME_MS) {
+    sonKartMs = millis();
+    okuyucu::birak();
+    return -1;
+  }
+  memcpy(sonKartUid, uid, 7);
+  sonKartMs = millis();
+  if (!kayit.anahtarVar || !kayit.kartAnahtarlariVar) {
+    okuyucu::birak();
+    return KART_OKUNAMADI;
+  }
+  uint8_t kartAnahtari[16], k[desfire::DOSYA_UZ];
+  desfire::kartAnahtari(kayit.kOku, uid, kartAnahtari);
+  const bool okundu = desfire::kartOku(okuyucu::aktar, nullptr, okuyucu::rastgele, nullptr, kartAnahtari, k);
+  memset(kartAnahtari, 0, sizeof(kartAnahtari));
+  okuyucu::birak();
+  if (!okundu) return KART_OKUNAMADI;
+
+  kartId = kartKimligi(k);
+  uint32_t yeniMinSeri = kayit.kart.minSeri;
+  const uint8_t kod = kartKarar(uid, k, kayit.anahtar, kayit.kPer, saat::simdi(), kayit.kart, kayit.dnd, yeniMinSeri);
+  if (kod != ACILDI) return kod;
+  if (yeniMinSeri != kayit.kart.minSeri) {
+    // Yeni misafir kartı eskisini iptal eder: motordan önce kalıcı olsun.
+    kayit.kart.minSeri = yeniMinSeri;
+    if (!kayitKaydet()) {
+      Serial.println("HATA: kayit yazilamadi, kapi acilmadi");
+      return MOTOR;
+    }
+  }
+  return motor::ac() ? ACILDI : MOTOR;
 }
 
 void setup() {
@@ -107,6 +160,7 @@ void setup() {
   saat::baslat(kayit.saat);
 
   anahtarlar::baslat();
+  okuyucu::baslat();
   pilOlc(false);
   ble::baslat();
   olayYenile();
@@ -118,8 +172,9 @@ void setup() {
 
 void loop() {
   // Bekleme: işler sürerken 10 ms, konsol açıkken 50 ms, yoksa 1 sn (kesme ya da BLE yazması uyandırır).
+  // Kart yoklaması (F1) için en çok KART_YOKLAMA_MS uyunur.
   const bool etkin = motor::calisiyor() || gosterge::calisiyor() || anahtarlar::bekliyor();
-  xSemaphoreTake(uyanSemafor, pdMS_TO_TICKS(etkin ? 10 : (Serial ? 50 : 1000)));
+  xSemaphoreTake(uyanSemafor, pdMS_TO_TICKS(etkin ? 10 : (Serial ? 50 : KART_YOKLAMA_MS)));
 
   konsol::isle();
 
@@ -132,6 +187,22 @@ void loop() {
     gosterge::goster(kod == ACILDI ? (paket[1] == ISLEM_AC ? gosterge::ACILDI : gosterge::AYAR) : gosterge::RET);
     Serial.printf("komut: sayac %lu -> %u (%s)\n", (unsigned long)sayac, kod, sonucAdi(kod));
     ble::durumYaz(durumTopla());
+  }
+
+  if (millis() - sonYoklamaMs >= KART_YOKLAMA_MS && !motor::calisiyor()) {
+    sonYoklamaMs = millis();
+    uint32_t kartId = 0;
+    const int kod = kartIsle(kartId);
+    if (kod >= 0) {
+      sonKartOlayi.no = sonrakiOlayNo(sonKartOlayi.no);
+      sonKartOlayi.kod = (uint8_t)kod;
+      sonKartOlayi.kartId = kartId;
+      olayYenile();   // RCU duysun → StayOn kapı olayları
+      gosterge::goster(kod == ACILDI ? gosterge::ACILDI : gosterge::RET);
+      Serial.printf("kart: %02X%02X%02X%02X%02X%02X%02X -> %d (%s)\n", sonKartUid[0], sonKartUid[1], sonKartUid[2],
+                    sonKartUid[3], sonKartUid[4], sonKartUid[5], sonKartUid[6], kod, kartSonucAdi((uint8_t)kod));
+      ble::durumYaz(durumTopla());
+    }
   }
 
   anahtarlar::Durum yeni;

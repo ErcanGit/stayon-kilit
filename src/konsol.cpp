@@ -2,6 +2,8 @@
 // (README "Güvenlik notları").
 //   anahtar <32 hex>        kilit anahtarı (komut imzası); son sayacı sıfırlar
 //   olay_anahtari <32 hex>  BTHome olay yayını anahtarı
+//   kart_anahtarlari <K_oku 32 hex> <K_per 32 hex>   DESFire okuma ve personel kartı anahtarları (otel geneli)
+//   kat <0-63>              kilidin katı (personel kartı kapsamı); kurulumdan sonra imzalı BLE ayarıyla da değişir
 //   durum                   kimlik, sayaç, saat, anahtarlar, pil
 //   ac                      imzasız açma (yalnız KILIT_GELISTIRME derlemesinde)
 //   sifirla                 anahtarlar, sayaç ve saat silinir (fabrika ayarı)
@@ -11,11 +13,12 @@ using namespace kilit;
 
 namespace konsol {
 
-static char satir[96];
+static char satir[112];
 static size_t uz = 0;
 
 static void yardim() {
-  Serial.println("komutlar: anahtar <32 hex> | olay_anahtari <32 hex> | durum | ac | sifirla | yardim");
+  Serial.println("komutlar: anahtar <32 hex> | olay_anahtari <32 hex> | kart_anahtarlari <32 hex> <32 hex> |");
+  Serial.println("          kat <0-63> | durum | ac | sifirla | yardim");
 }
 
 static bool anahtarOku(const char* arg, uint8_t hedef[16]) {
@@ -42,6 +45,9 @@ static void durumYazdir() {
   Serial.printf("son sayac  %lu\n", (unsigned long)d.sonSayac);
   Serial.printf("saat       %lu%s\n", (unsigned long)d.saat, d.saat ? "" : " (ayarlanmadi)");
   Serial.printf("dnd        %s\n", kayit.dnd ? "acik" : "kapali");
+  Serial.printf("kart anah. %s\n", kayit.kartAnahtarlariVar ? "var" : "YOK");
+  Serial.printf("kart       kat %u, min seri %lu, kara liste %u/%u\n", kayit.kart.kat,
+                (unsigned long)kayit.kart.minSeri, kayit.kart.karaAdet, (unsigned)KARA_KAPASITE);
   Serial.printf("pil        %u mV (%%%u)\n", d.pilMv, pilYuzdesi(d.pilMv));
   Serial.printf("anahtarlar kol %d dil %d surgu %d mekanik %d kurcalama %d\n", a.kol, a.dil, a.surgu, a.mekanik,
                 a.kurcalama);
@@ -69,6 +75,26 @@ static void calistir(char* s) {
     kayit.olayAnahtariVar = true;
     Serial.println(kayitKaydet() ? "tamam: olay anahtari kaydedildi" : "HATA: kaydedilemedi");
     olayYenile();
+  } else if (!strcmp(s, "kart_anahtarlari")) {
+    char* ikinci = arg ? strchr(arg, ' ') : nullptr;
+    if (ikinci) *ikinci++ = 0;
+    uint8_t oku[16], per[16];
+    if (!anahtarOku(arg, oku) || !anahtarOku(ikinci, per)) return;
+    memcpy(kayit.kOku, oku, 16);
+    memcpy(kayit.kPer, per, 16);
+    memset(oku, 0, sizeof(oku));
+    memset(per, 0, sizeof(per));
+    kayit.kartAnahtarlariVar = true;
+    Serial.println(kayitKaydet() ? "tamam: kart anahtarlari kaydedildi" : "HATA: kaydedilemedi");
+  } else if (!strcmp(s, "kat")) {
+    char* son = nullptr;
+    const long kat = arg ? strtol(arg, &son, 10) : -1;
+    if (!arg || son == arg || *son || kat < 0 || kat > EN_COK_KAT) {
+      Serial.println("hata: 0-63 arasi kat bekleniyor");
+      return;
+    }
+    kayit.kart.kat = (uint8_t)kat;
+    Serial.println(kayitKaydet() ? "tamam: kat kaydedildi" : "HATA: kaydedilemedi");
   } else if (!strcmp(s, "durum")) {
     durumYazdir();
   } else if (!strcmp(s, "ac")) {
@@ -88,7 +114,7 @@ static void calistir(char* s) {
     saat::sifirla();
     kayitKaydet();
     olayYenile();
-    Serial.println("tamam: anahtarlar, sayac ve saat silindi");
+    Serial.println("tamam: anahtarlar, sayac, saat ve kart ayarlari silindi");
   } else if (!strcmp(s, "yardim") || !strcmp(s, "?")) {
     yardim();
   } else {

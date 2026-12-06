@@ -24,7 +24,10 @@ static bool oku(const char* yol, KaliciKayit& k) {
   uint8_t b[KAYIT_UZ];
   const int n = f.read(b, sizeof(b));
   f.close();
-  return n == (int)KAYIT_UZ && kayitOku(b, KAYIT_UZ, k);
+  // F0 kaydı (v1, 64 bayt) da okunur; ilk kaydetmede v2 olarak yazılır.
+  const bool tamam = (n == (int)KAYIT_UZ || n == (int)KAYIT_V1_UZ) && kayitOku(b, (size_t)n, k);
+  memset(b, 0, sizeof(b));
+  return tamam;
 }
 
 bool yukle(KaliciKayit& k) { return oku(DOSYA, k) || oku(YENI, k); }
@@ -127,7 +130,7 @@ void baslat() {
   pinMode(pin::MOTOR_IN2, OUTPUT);
   pinMode(pin::MOTOR_NSLEEP, OUTPUT);
   sur(false, false);
-  // F1'e kadar kullanılmayan okuyucu kapalı (PDOWN yüksek = güç kesik)
+  // Okuyucu kapalı başlar (PDOWN yüksek = güç kesik); okuyucu::baslat SPI'yi hazırlar.
   pinMode(pin::OKUYUCU_PDOWN, OUTPUT);
   digitalWrite(pin::OKUYUCU_PDOWN, HIGH);
 }

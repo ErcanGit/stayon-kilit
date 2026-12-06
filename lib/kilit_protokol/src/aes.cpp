@@ -62,6 +62,79 @@ void Aes128::sifrele(const uint8_t girdi[16], uint8_t cikti[16]) const {
   memcpy(cikti, s, 16);
 }
 
+// Ters S-kutusu SBOX'tan bir kez üretilir (tabloyu ikinci kez yazmamak için).
+static const uint8_t* tersSbox() {
+  static uint8_t ters[256];
+  static bool hazir = false;
+  if (!hazir) {
+    for (int i = 0; i < 256; ++i) ters[SBOX[i]] = (uint8_t)i;
+    hazir = true;
+  }
+  return ters;
+}
+
+static uint8_t carp(uint8_t a, uint8_t b) {
+  uint8_t r = 0;
+  while (b) {
+    if (b & 1) r ^= a;
+    a = xtime(a);
+    b >>= 1;
+  }
+  return r;
+}
+
+void Aes128::coz(const uint8_t girdi[16], uint8_t cikti[16]) const {
+  const uint8_t* IS = tersSbox();
+  uint8_t s[16];
+  for (int i = 0; i < 16; ++i) s[i] = (uint8_t)(girdi[i] ^ rk_[160 + i]);
+  for (int tur = 9; tur >= 0; --tur) {
+    uint8_t t[16];
+    // InvShiftRows + InvSubBytes: şifrelemedeki t[c*4+r] = S[s[((c+r)%4)*4+r]] eşlemesinin tersi.
+    for (int c = 0; c < 4; ++c)
+      for (int r = 0; r < 4; ++r) t[((c + r) % 4) * 4 + r] = IS[s[c * 4 + r]];
+    for (int i = 0; i < 16; ++i) t[i] ^= rk_[tur * 16 + i];
+    if (tur != 0) {
+      for (int c = 0; c < 4; ++c) {
+        uint8_t* k = &t[c * 4];
+        const uint8_t a0 = k[0], a1 = k[1], a2 = k[2], a3 = k[3];
+        k[0] = (uint8_t)(carp(a0, 14) ^ carp(a1, 11) ^ carp(a2, 13) ^ carp(a3, 9));
+        k[1] = (uint8_t)(carp(a0, 9) ^ carp(a1, 14) ^ carp(a2, 11) ^ carp(a3, 13));
+        k[2] = (uint8_t)(carp(a0, 13) ^ carp(a1, 9) ^ carp(a2, 14) ^ carp(a3, 11));
+        k[3] = (uint8_t)(carp(a0, 11) ^ carp(a1, 13) ^ carp(a2, 9) ^ carp(a3, 14));
+      }
+    }
+    memcpy(s, t, 16);
+  }
+  memcpy(cikti, s, 16);
+}
+
+bool cbcSifrele(const uint8_t anahtar[16], const uint8_t iv[16], const uint8_t* g, size_t uz, uint8_t* c) {
+  if (uz % 16) return false;
+  Aes128 aes(anahtar);
+  uint8_t x[16];
+  memcpy(x, iv, 16);
+  for (size_t i = 0; i < uz; i += 16) {
+    for (int j = 0; j < 16; ++j) x[j] ^= g[i + j];
+    aes.sifrele(x, x);
+    memcpy(c + i, x, 16);
+  }
+  return true;
+}
+
+bool cbcCoz(const uint8_t anahtar[16], const uint8_t iv[16], const uint8_t* g, size_t uz, uint8_t* c) {
+  if (uz % 16) return false;
+  Aes128 aes(anahtar);
+  uint8_t onceki[16], blok[16];
+  memcpy(onceki, iv, 16);
+  for (size_t i = 0; i < uz; i += 16) {
+    memcpy(blok, g + i, 16);
+    aes.coz(blok, c + i);
+    for (int j = 0; j < 16; ++j) c[i + j] ^= onceki[j];
+    memcpy(onceki, blok, 16);
+  }
+  return true;
+}
+
 // RFC 4493 alt anahtar türetme: sola bir bit kaydır, taşma varsa 0x87 ile XOR.
 static void altAnahtar(const uint8_t g[16], uint8_t c[16]) {
   const uint8_t tasma = (uint8_t)(g[0] & 0x80);

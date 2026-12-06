@@ -74,7 +74,79 @@ def uret() -> str:
     ]
     satir += [f"    {{{r['kod']}, {r['sayac']}u, {s(r['paket'])}, {s(r['metin'])}}}," for r in v["sonuclar"]]
     satir += ["};", ""]
+    satir += kart(v["kart"])
     return "\n".join(satir)
+
+
+def kart(k: dict) -> list[str]:
+    """F1 kart vektörleri: AES çözme, CBC, anahtar türetme, oturum, kart kararları, DESFire okuma transkripti."""
+    a, c, o = k["aes_coz"], k["cbc"], k["oturum"]
+    satir = [
+        "// ---- F1 kart ----",
+        f"static const char* const K_OKU = {s(k['k_oku'])};",
+        f"static const char* const K_PER = {s(k['k_per'])};",
+        f"static const char* const AES_ANAHTAR = {s(a['anahtar'])};",
+        f"static const char* const AES_ACIK = {s(a['acik'])};",
+        f"static const char* const AES_SIFRELI = {s(a['sifreli'])};",
+        f"static const char* const CBC_ANAHTAR = {s(c['anahtar'])};",
+        f"static const char* const CBC_IV = {s(c['iv'])};",
+        f"static const char* const CBC_ACIK = {s(c['acik'])};",
+        f"static const char* const CBC_SIFRELI = {s(c['sifreli'])};",
+        "struct TuretmeVektor {",
+        "  const char* ana; const char* uid; const char* aid; const char* sistem; const char* anahtar;",
+        "};",
+        "static const TuretmeVektor TURETME[] = {",
+    ]
+    satir += [f"    {{{s(t['ana'])}, {s(t['uid'])}, {s(t['aid'])}, {s(t['sistem'])}, {s(t['anahtar'])}}},"
+              for t in k["turetme"]]
+    satir += [
+        "};",
+        f"static const char* const OTURUM_ANAHTAR = {s(o['anahtar'])};",
+        f"static const char* const OTURUM_RND_A = {s(o['rnd_a'])};",
+        f"static const char* const OTURUM_RND_B = {s(o['rnd_b'])};",
+        f"static const char* const OTURUM_ENC = {s(o['enc'])};",
+        f"static const char* const OTURUM_MAC = {s(o['mac'])};",
+        "",
+        "struct KartKararVektor {",
+        "  const char* ad; const char* kayit; const char* anahtar; const char* uid; uint32_t saat; uint32_t min_seri;",
+        "  uint8_t kat; uint8_t kara_adet; uint32_t kara[4][2]; uint8_t dnd; uint8_t sonuc; uint32_t yeni_min_seri;",
+        "};",
+        "static const KartKararVektor KART_KARARLARI[] = {",
+    ]
+    for d in k["kararlar"]:
+        assert len(d["kara"]) <= 4
+        kara = ", ".join(f"{{{x}u, {y}u}}" for x, y in d["kara"]) or "{0u, 0u}"
+        satir.append(
+            f"    {{{s(d['ad'])}, {s(k['kayitlar'][d['kayit']])}, {s(k['kilit_anahtarlari'][d['anahtar']])}, "
+            f"{s(d['uid'])}, {d['saat']}u, {d['min_seri']}u, {d['kat']}, {len(d['kara'])}, {{{kara}}}, {d['dnd']}, "
+            f"{d['sonuc']}, {d['yeni_min_seri']}u}},")
+    ok = k["okuma"]
+    satir += [
+        "};",
+        "",
+        "struct ApduAdim { const char* giden; const char* gelen; };",
+        f"static const char* const OKUMA_UID = {s(ok['uid'])};",
+        f"static const char* const OKUMA_RND_A = {s(ok['rnd_a'])};",
+        f"static const char* const OKUMA_KAYIT = {s(ok['kayit'])};",
+        "static const ApduAdim OKUMA_ADIMLARI[] = {",
+    ]
+    satir += [f"    {{{s(x['giden'])}, {s(x['gelen'])}}}," for x in ok["adimlar"]]
+    satir += [
+        "};",
+        "",
+        "struct OlayVektor {",
+        "  const char* ad; const char* anahtar; const char* mac; uint8_t pil; uint8_t kapi; uint8_t surgu;",
+        "  uint32_t sayac; uint16_t no; uint8_t kod; uint32_t kart_id; const char* paket; const char* metin;",
+        "};",
+        "static const OlayVektor OLAYLAR[] = {",
+    ]
+    for o in k["olaylar"]:
+        no, kod, kid = o["kart"] or (0, 0, 0)
+        satir.append(f"    {{{s(o['ad'])}, {s(o['anahtar'])}, {s(o['mac'])}, {o['pil']}, {int(o['kapi'])}, "
+                     f"{int(o['surgu'])}, {o['sayac']}u, {no}, {kod}, {kid}u, {s(o['paket'])}, "
+                     f"{s(o['metin'] or '')}}},")
+    satir += ["};", ""]
+    return satir
 
 
 icerik = uret()

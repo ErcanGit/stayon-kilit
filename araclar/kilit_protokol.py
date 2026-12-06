@@ -13,7 +13,14 @@ from cryptography.hazmat.primitives.cmac import CMAC
 SURUM = 1
 ISLEM_AC = 1
 ISLEM_DND = 2
-ISLEMLER = (ISLEM_AC, ISLEM_DND)
+# F1 (kartla açma): kilidin kart kurallarını değiştiren imzalı ayarlar
+ISLEM_SERI = 3          # misafir kartı alt sınırı: veri = seri (4); yalnız yükseltir
+ISLEM_KARA_EKLE = 4     # kara listeye ekle: veri = n × (kart_id 4, bitis 4), 1 ≤ n ≤ 8
+ISLEM_KARA_TEMIZLE = 5  # kara listeyi boşalt: veri boş
+ISLEM_KAT = 6           # kilidin katı (personel kartı kapsamı): veri = kat (1), 0–63
+ISLEMLER = (ISLEM_AC, ISLEM_DND, ISLEM_SERI, ISLEM_KARA_EKLE, ISLEM_KARA_TEMIZLE, ISLEM_KAT)
+KARA_EN_COK_EKLE = 8
+EN_COK_KAT = 63
 VARSAYILAN_GECERLILIK = 30          # sn
 MAC_UZ = 8
 BASLIK_UZ = 13                      # surum, islem, sayac(4), zaman(4), gecerlilik(2), veri_uz
@@ -50,6 +57,21 @@ def paketle(anahtar: bytes, islem: int, sayac: int, zaman: int, gecerlilik: int 
     return govde + cmac(anahtar, govde)[:MAC_UZ]
 
 
+def veri_gecerli(islem: int, veri: bytes) -> bool:
+    """İşleme göre veri uzunluğu ve değeri (biçim denetiminin parçası)."""
+    if islem in (ISLEM_AC, ISLEM_KARA_TEMIZLE):
+        return len(veri) == 0
+    if islem == ISLEM_DND:
+        return len(veri) == 1 and veri[0] in (0, 1)
+    if islem == ISLEM_SERI:
+        return len(veri) == 4
+    if islem == ISLEM_KARA_EKLE:
+        return 0 < len(veri) <= 8 * KARA_EN_COK_EKLE and len(veri) % 8 == 0
+    if islem == ISLEM_KAT:
+        return len(veri) == 1 and veri[0] <= EN_COK_KAT
+    return False
+
+
 def coz(paket: bytes) -> Komut | None:
     """İmzaya bakmadan biçimi çözer; bozuksa None."""
     if len(paket) < BASLIK_UZ + MAC_UZ:
@@ -67,7 +89,7 @@ def dogrula(anahtar: bytes, paket: bytes, son_sayac: int, kilit_saati: int) -> t
     zamana ilerletilir (hiç geri gitmez). Reddedilende hiçbir şey değişmez. Kilidin saati 0 ise ayarlanmamıştır.
     """
     k = coz(paket)
-    if k is None or k.islem not in ISLEMLER:
+    if k is None or k.islem not in ISLEMLER or not veri_gecerli(k.islem, k.veri):
         return BICIM, son_sayac, kilit_saati
     govde = paket[:-MAC_UZ]
     if not _esit(cmac(anahtar, govde)[:MAC_UZ], paket[-MAC_UZ:]):

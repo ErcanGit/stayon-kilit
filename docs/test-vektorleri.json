@@ -62,6 +62,46 @@
       "gecerlilik": 30,
       "veri": "00",
       "paket": "01020300000014c90c6b1e000100f4c3f2e251c6117e"
+    },
+    {
+      "ad": "seri",
+      "anahtar": "000102030405060708090a0b0c0d0e0f",
+      "islem": 3,
+      "sayac": 4,
+      "zaman": 1796000030,
+      "gecerlilik": 30,
+      "veri": "0c000000",
+      "paket": "0103040000001ec90c6b1e00040c000000d78e0550af7c55d2"
+    },
+    {
+      "ad": "kara_ekle",
+      "anahtar": "000102030405060708090a0b0c0d0e0f",
+      "islem": 4,
+      "sayac": 5,
+      "zaman": 1796000040,
+      "gecerlilik": 30,
+      "veri": "07000000801a0e6b0900000010d70c6b",
+      "paket": "01040500000028c90c6b1e001007000000801a0e6b0900000010d70c6bb35b2956d2c806a8"
+    },
+    {
+      "ad": "kara_temizle",
+      "anahtar": "000102030405060708090a0b0c0d0e0f",
+      "islem": 5,
+      "sayac": 6,
+      "zaman": 1796000050,
+      "gecerlilik": 30,
+      "veri": "",
+      "paket": "01050600000032c90c6b1e00005f3caeadf310a1ea"
+    },
+    {
+      "ad": "kat",
+      "anahtar": "000102030405060708090a0b0c0d0e0f",
+      "islem": 6,
+      "sayac": 7,
+      "zaman": 1796000060,
+      "gecerlilik": 30,
+      "veri": "03",
+      "paket": "0106070000003cc90c6b1e000103721c5fc330c7b714"
     }
   ],
   "dogrulama": [
@@ -172,6 +212,78 @@
       "sonuc": 4,
       "yeni_sayac": 0,
       "yeni_saat": 1796000000
+    },
+    {
+      "ad": "ac_veri_var",
+      "paket": "01010c00000000c90c6b1e0001005a777cb97a55a615",
+      "son_sayac": 0,
+      "kilit_saati": 1796000000,
+      "sonuc": 4,
+      "yeni_sayac": 0,
+      "yeni_saat": 1796000000
+    },
+    {
+      "ad": "dnd_deger_2",
+      "paket": "01020d00000000c90c6b1e0001024e4e65af6f15158f",
+      "son_sayac": 0,
+      "kilit_saati": 1796000000,
+      "sonuc": 4,
+      "yeni_sayac": 0,
+      "yeni_saat": 1796000000
+    },
+    {
+      "ad": "seri_kisa",
+      "paket": "01030e00000000c90c6b1e000101ba27738a45991f4a",
+      "son_sayac": 0,
+      "kilit_saati": 1796000000,
+      "sonuc": 4,
+      "yeni_sayac": 0,
+      "yeni_saat": 1796000000
+    },
+    {
+      "ad": "kara_ekle_bos",
+      "paket": "01040f00000000c90c6b1e0000f2ec14907bbf7526",
+      "son_sayac": 0,
+      "kilit_saati": 1796000000,
+      "sonuc": 4,
+      "yeni_sayac": 0,
+      "yeni_saat": 1796000000
+    },
+    {
+      "ad": "kara_ekle_eksik",
+      "paket": "01041000000000c90c6b1e000c000000000000000000000000e16d40690f3c70e4",
+      "son_sayac": 0,
+      "kilit_saati": 1796000000,
+      "sonuc": 4,
+      "yeni_sayac": 0,
+      "yeni_saat": 1796000000
+    },
+    {
+      "ad": "kara_ekle_dolu",
+      "paket": "01041100000000c90c6b1e0040000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000001236373fe1f36181",
+      "son_sayac": 0,
+      "kilit_saati": 1796000000,
+      "sonuc": 0,
+      "yeni_sayac": 17,
+      "yeni_saat": 1796000000
+    },
+    {
+      "ad": "kat_64",
+      "paket": "01061200000000c90c6b1e00014009b306c79896ace1",
+      "son_sayac": 0,
+      "kilit_saati": 1796000000,
+      "sonuc": 4,
+      "yeni_sayac": 0,
+      "yeni_saat": 1796000000
+    },
+    {
+      "ad": "kat_63",
+      "paket": "01061300000000c90c6b1e00013fd6e737a480de6d9d",
+      "son_sayac": 0,
+      "kilit_saati": 1796000000,
+      "sonuc": 0,
+      "yeni_sayac": 19,
+      "yeni_saat": 1796000000
     }
   ],
   "sonuclar": [
@@ -193,5 +305,404 @@
       "paket": "0900286bee",
       "metin": "9:4000000000"
     }
-  ]
+  ],
+  "kart": {
+    "k_oku": "6b6f6b756d612d616e61687461722d31",
+    "k_yaz": "7961796d612d616e61687461722d2d32",
+    "k_per": "706572736f6e656c2d616e6168746172",
+    "aes_coz": {
+      "anahtar": "000102030405060708090a0b0c0d0e0f",
+      "acik": "00112233445566778899aabbccddeeff",
+      "sifreli": "69c4e0d86a7b0430d8cdb78070b4c55a"
+    },
+    "cbc": {
+      "anahtar": "2b7e151628aed2a6abf7158809cf4f3c",
+      "iv": "000102030405060708090a0b0c0d0e0f",
+      "acik": "6bc1bee22e409f96e93d7e117393172aae2d8a571e03ac9c9eb76fac45af8e5130c81c46a35ce411e5fbc1191a0a52eff69f2445df4f9b17ad2b417be66c3710",
+      "sifreli": "7649abac8119b246cee98e9b12e9197d5086cb9b507219ee95db113a917678b273bed6b8e3c1743b7116e69e222295163ff1caa1681fac09120eca307586e1a7"
+    },
+    "turetme": [
+      {
+        "ana": "00112233445566778899aabbccddeeff",
+        "uid": "04782e21801d80",
+        "aid": "3042f5",
+        "sistem": "4e585020416275",
+        "anahtar": "a8dd63a3b89d54b37ca802473fda9175"
+      },
+      {
+        "ana": "6b6f6b756d612d616e61687461722d31",
+        "uid": "04a1b2c3d4e580",
+        "aid": "53544b",
+        "sistem": "537461794f6e",
+        "anahtar": "3c989255b5719019bfeb39cc62c8663b"
+      }
+    ],
+    "oturum": {
+      "anahtar": "00000000000000000000000000000000",
+      "rnd_a": "b04d0787c93ee0cc8cacc8e86f16c6fe",
+      "rnd_b": "fa659ad0dca738dd65dc7dc38612ad81",
+      "enc": "63dc07286289a7a6c0334ca31c314a04",
+      "mac": "774f26743ece6af5033b6ae8522946f6"
+    },
+    "kayitlar": {
+      "misafir": "010102000700000000c90c6b801a0e6b05000000a62e3b0c560ab35114e4bdd809535ced00000000000000000000000000000000000000000000000000000000",
+      "personel": "010200001e00000000c90c6b801a0e6b000000000600000000000000ac4847b6277d2d9b00000000000000000000000000000000000000000000000000000000",
+      "ana": "010300001f00000000c90c6b801a0e6b000000000400000000000000d8b67bf8602a225b00000000000000000000000000000000000000000000000000000000",
+      "misafir_seri_bozuk": "010102000700000000c90c6b801a0e6b04000000a62e3b0c560ab35114e4bdd809535ced00000000000000000000000000000000000000000000000000000000",
+      "misafir_dolgu_bozuk": "010102000700000000c90c6b801a0e6b05000000a62e3b0c560ab35114e4bdd809535ced00000000000000000000000000000000000000000000000000000001"
+    },
+    "kilit_anahtarlari": {
+      "oda": "000102030405060708090a0b0c0d0e0f",
+      "lobi": "f0e0d0c0b0a090807060504030201000",
+      "baska": "00000000000000000000000000000000"
+    },
+    "kararlar": [
+      {
+        "ad": "misafir_oda",
+        "kayit": "misafir",
+        "anahtar": "oda",
+        "uid": "04a1b2c3d4e580",
+        "saat": 1796000060,
+        "min_seri": 0,
+        "kat": 0,
+        "kara": [],
+        "dnd": 0,
+        "sonuc": 0,
+        "yeni_min_seri": 5
+      },
+      {
+        "ad": "misafir_oda_esit_seri",
+        "kayit": "misafir",
+        "anahtar": "oda",
+        "uid": "04a1b2c3d4e580",
+        "saat": 1796000060,
+        "min_seri": 5,
+        "kat": 0,
+        "kara": [],
+        "dnd": 0,
+        "sonuc": 0,
+        "yeni_min_seri": 5
+      },
+      {
+        "ad": "misafir_iptal",
+        "kayit": "misafir",
+        "anahtar": "oda",
+        "uid": "04a1b2c3d4e580",
+        "saat": 1796000060,
+        "min_seri": 6,
+        "kat": 0,
+        "kara": [],
+        "dnd": 0,
+        "sonuc": 15,
+        "yeni_min_seri": 6
+      },
+      {
+        "ad": "misafir_lobi_seri_yok",
+        "kayit": "misafir",
+        "anahtar": "lobi",
+        "uid": "04a1b2c3d4e580",
+        "saat": 1796000060,
+        "min_seri": 99,
+        "kat": 0,
+        "kara": [],
+        "dnd": 0,
+        "sonuc": 0,
+        "yeni_min_seri": 99
+      },
+      {
+        "ad": "misafir_baska_kapi",
+        "kayit": "misafir",
+        "anahtar": "baska",
+        "uid": "04a1b2c3d4e580",
+        "saat": 1796000060,
+        "min_seri": 0,
+        "kat": 0,
+        "kara": [],
+        "dnd": 0,
+        "sonuc": 12,
+        "yeni_min_seri": 0
+      },
+      {
+        "ad": "misafir_baska_uid",
+        "kayit": "misafir",
+        "anahtar": "oda",
+        "uid": "00000000000000",
+        "saat": 1796000060,
+        "min_seri": 0,
+        "kat": 0,
+        "kara": [],
+        "dnd": 0,
+        "sonuc": 12,
+        "yeni_min_seri": 0
+      },
+      {
+        "ad": "misafir_erken",
+        "kayit": "misafir",
+        "anahtar": "oda",
+        "uid": "04a1b2c3d4e580",
+        "saat": 1795999999,
+        "min_seri": 0,
+        "kat": 0,
+        "kara": [],
+        "dnd": 0,
+        "sonuc": 13,
+        "yeni_min_seri": 0
+      },
+      {
+        "ad": "misafir_suresi_doldu",
+        "kayit": "misafir",
+        "anahtar": "oda",
+        "uid": "04a1b2c3d4e580",
+        "saat": 1796086400,
+        "min_seri": 0,
+        "kat": 0,
+        "kara": [],
+        "dnd": 0,
+        "sonuc": 14,
+        "yeni_min_seri": 0
+      },
+      {
+        "ad": "misafir_saat_yok",
+        "kayit": "misafir",
+        "anahtar": "oda",
+        "uid": "04a1b2c3d4e580",
+        "saat": 0,
+        "min_seri": 0,
+        "kat": 0,
+        "kara": [],
+        "dnd": 0,
+        "sonuc": 19,
+        "yeni_min_seri": 0
+      },
+      {
+        "ad": "misafir_kara",
+        "kayit": "misafir",
+        "anahtar": "oda",
+        "uid": "04a1b2c3d4e580",
+        "saat": 1796000060,
+        "min_seri": 0,
+        "kat": 0,
+        "kara": [
+          [
+            3,
+            1
+          ],
+          [
+            7,
+            1796000099
+          ]
+        ],
+        "dnd": 0,
+        "sonuc": 16,
+        "yeni_min_seri": 0
+      },
+      {
+        "ad": "misafir_dnd",
+        "kayit": "misafir",
+        "anahtar": "oda",
+        "uid": "04a1b2c3d4e580",
+        "saat": 1796000060,
+        "min_seri": 0,
+        "kat": 0,
+        "kara": [],
+        "dnd": 1,
+        "sonuc": 0,
+        "yeni_min_seri": 5
+      },
+      {
+        "ad": "misafir_seri_bozuk",
+        "kayit": "misafir_seri_bozuk",
+        "anahtar": "oda",
+        "uid": "04a1b2c3d4e580",
+        "saat": 1796000060,
+        "min_seri": 0,
+        "kat": 0,
+        "kara": [],
+        "dnd": 0,
+        "sonuc": 12,
+        "yeni_min_seri": 0
+      },
+      {
+        "ad": "misafir_dolgu_bozuk",
+        "kayit": "misafir_dolgu_bozuk",
+        "anahtar": "oda",
+        "uid": "04a1b2c3d4e580",
+        "saat": 1796000060,
+        "min_seri": 0,
+        "kat": 0,
+        "kara": [],
+        "dnd": 0,
+        "sonuc": 11,
+        "yeni_min_seri": 0
+      },
+      {
+        "ad": "personel_kat",
+        "kayit": "personel",
+        "anahtar": "oda",
+        "uid": "04a1b2c3d4e580",
+        "saat": 1796000060,
+        "min_seri": 10,
+        "kat": 1,
+        "kara": [],
+        "dnd": 0,
+        "sonuc": 0,
+        "yeni_min_seri": 10
+      },
+      {
+        "ad": "personel_yanlis_kat",
+        "kayit": "personel",
+        "anahtar": "oda",
+        "uid": "04a1b2c3d4e580",
+        "saat": 1796000060,
+        "min_seri": 0,
+        "kat": 0,
+        "kara": [],
+        "dnd": 0,
+        "sonuc": 17,
+        "yeni_min_seri": 0
+      },
+      {
+        "ad": "personel_dnd",
+        "kayit": "personel",
+        "anahtar": "oda",
+        "uid": "04a1b2c3d4e580",
+        "saat": 1796000060,
+        "min_seri": 0,
+        "kat": 2,
+        "kara": [],
+        "dnd": 1,
+        "sonuc": 18,
+        "yeni_min_seri": 0
+      },
+      {
+        "ad": "ana_dnd",
+        "kayit": "ana",
+        "anahtar": "oda",
+        "uid": "04a1b2c3d4e580",
+        "saat": 1796000060,
+        "min_seri": 0,
+        "kat": 2,
+        "kara": [],
+        "dnd": 1,
+        "sonuc": 0,
+        "yeni_min_seri": 0
+      },
+      {
+        "ad": "ana_yanlis_kat",
+        "kayit": "ana",
+        "anahtar": "oda",
+        "uid": "04a1b2c3d4e580",
+        "saat": 1796000060,
+        "min_seri": 0,
+        "kat": 1,
+        "kara": [],
+        "dnd": 0,
+        "sonuc": 17,
+        "yeni_min_seri": 0
+      },
+      {
+        "ad": "personel_kara",
+        "kayit": "personel",
+        "anahtar": "oda",
+        "uid": "04a1b2c3d4e580",
+        "saat": 1796000060,
+        "min_seri": 0,
+        "kat": 1,
+        "kara": [
+          [
+            30,
+            1796000000
+          ]
+        ],
+        "dnd": 0,
+        "sonuc": 16,
+        "yeni_min_seri": 0
+      }
+    ],
+    "okuma": {
+      "uid": "04a1b2c3d4e580",
+      "rnd_a": "0f1e2d3c4b5a69788796a5b4c3d2e1f0",
+      "kayit": "010102000700000000c90c6b801a0e6b05000000a62e3b0c560ab35114e4bdd809535ced00000000000000000000000000000000000000000000000000000000",
+      "adimlar": [
+        {
+          "giden": "905a00000353544b00",
+          "gelen": "9100"
+        },
+        {
+          "giden": "9071000002010000",
+          "gelen": "d5350d3e113dc6614e0b17fb34c6cc7891af"
+        },
+        {
+          "giden": "90af000020ff949e55076335edab408256cd5a5c39094662fa6bcc9fe7310c36d8727a14d300",
+          "gelen": "d86023635fe37b17d177f60edc614c849ae5ada034c50e488b6c6559acf4f1209100"
+        },
+        {
+          "giden": "90ad00000f01000000400000bdedc7485d8cd07700",
+          "gelen": "cea24fd63a9985bebe9030c7132295514c3f70db461d0c4d3519ae356ba43313e251af1c424ae33842899b6b57cdd6650e279a90f6da3471360d65a1e65438eaeadc6030be9b6f6e5adf6d041dc7983c7b5fa2b63cc2eb959100"
+        }
+      ]
+    },
+    "olaylar": [
+      {
+        "ad": "kartsiz",
+        "anahtar": "00112233445566778899aabbccddeeff",
+        "mac": "c0ffee123456",
+        "pil": 85,
+        "kapi": true,
+        "surgu": true,
+        "sayac": 7,
+        "kart": null,
+        "paket": "411369d55988e307000000004d5cbd",
+        "metin": null
+      },
+      {
+        "ad": "acildi",
+        "anahtar": "00112233445566778899aabbccddeeff",
+        "mac": "c0ffee123456",
+        "pil": 85,
+        "kapi": false,
+        "surgu": false,
+        "sayac": 8,
+        "kart": [
+          1,
+          0,
+          305419896
+        ],
+        "paket": "41d4b69d830a1b8e724d63b3fa4e4a6008000000d98b1888",
+        "metin": "1:0:305419896"
+      },
+      {
+        "ad": "kara_liste",
+        "anahtar": "00112233445566778899aabbccddeeff",
+        "mac": "c0ffee123456",
+        "pil": 40,
+        "kapi": false,
+        "surgu": true,
+        "sayac": 9,
+        "kart": [
+          65535,
+          16,
+          2147483647
+        ],
+        "paket": "410a69789088949c322df260cc2f13ad09000000219fec62",
+        "metin": "65535:16:2147483647"
+      },
+      {
+        "ad": "okunamadi",
+        "anahtar": "00112233445566778899aabbccddeeff",
+        "mac": "c0ffee123456",
+        "pil": 0,
+        "kapi": true,
+        "surgu": false,
+        "sayac": 10,
+        "kart": [
+          2,
+          10,
+          0
+        ],
+        "paket": "416719b6a22fd4d84aa1065df24441610a000000fb51336a",
+        "metin": "2:10:0"
+      }
+    ]
+  }
 }

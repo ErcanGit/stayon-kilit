@@ -138,11 +138,11 @@ void olayYayinla(const OlayDurumu& d) {
   if (kayit.olayAnahtariVar) {
     uint8_t mac[6];
     macAl(mac);
-    uint8_t veri[2 + OLAY_PAKET_UZ];
+    uint8_t veri[2 + OLAY_PAKET_EN_COK];
     veri[0] = (uint8_t)(BTHOME_UUID & 0xff);
     veri[1] = (uint8_t)(BTHOME_UUID >> 8);
-    olayPaketi(mac, kayit.olayAnahtari, d, sayac, veri + 2);
-    Bluefruit.Advertising.addData(BLE_GAP_AD_TYPE_SERVICE_DATA, veri, sizeof(veri));
+    const size_t uz = olayPaketi(mac, kayit.olayAnahtari, d, sayac, veri + 2);
+    Bluefruit.Advertising.addData(BLE_GAP_AD_TYPE_SERVICE_DATA, veri, (uint8_t)(2 + uz));
   }
   // Bağlıyken yayın yok; bağlantı kopunca yeni veriyle yeniden başlar.
   if (!bagli()) Bluefruit.Advertising.start(0);

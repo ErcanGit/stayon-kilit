@@ -10,6 +10,13 @@ namespace kilit {
 constexpr uint8_t SURUM = 1;
 constexpr uint8_t ISLEM_AC = 1;
 constexpr uint8_t ISLEM_DND = 2;
+// F1 (kartla açma): kart kurallarını değiştiren imzalı ayarlar (kart_kaydi.h ayarUygula).
+constexpr uint8_t ISLEM_SERI = 3;          // veri = seri (4); misafir kartı alt sınırı, yalnız yükseltir
+constexpr uint8_t ISLEM_KARA_EKLE = 4;     // veri = n × (kart_id 4, bitis 4), 1 ≤ n ≤ 8
+constexpr uint8_t ISLEM_KARA_TEMIZLE = 5;  // veri boş
+constexpr uint8_t ISLEM_KAT = 6;           // veri = kat (1), 0–63
+constexpr size_t KARA_EN_COK_EKLE = 8;
+constexpr uint8_t EN_COK_KAT = 63;
 constexpr uint16_t VARSAYILAN_GECERLILIK = 30;  // sn
 constexpr size_t MAC_UZ = 8;
 constexpr size_t BASLIK_UZ = 13;  // surum, islem, sayac(4), zaman(4), gecerlilik(2), veri_uz
@@ -48,6 +55,9 @@ struct KilitSayaclari {
 
 // İmzaya bakmadan biçimi çözer (Python `coz`). Bozuksa false. İşlem kodunu denetlemez.
 bool coz(const uint8_t* paket, size_t uz, Komut& k);
+
+// İşleme göre veri uzunluğu ve değeri (Python `veri_gecerli`); bilinmeyen işlem false.
+bool veriGecerli(uint8_t islem, const uint8_t* veri, size_t uz);
 
 // Kilidin kararı (Python `dogrula`). Sıra: biçim → imza (sabit sürede) → tekrar → süre.
 // Kabulde (ACILDI) s güncellenir: sonSayac = komutun sayacı, saat = max(saat, zaman); saat hiç geri gitmez.

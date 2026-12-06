@@ -6,13 +6,23 @@
 namespace kilit {
 
 size_t olayPaketi(const uint8_t mac[6], const uint8_t anahtar[16], const OlayDurumu& d, uint32_t sayac,
-                  uint8_t cikti[OLAY_PAKET_UZ]) {
+                  uint8_t cikti[OLAY_PAKET_EN_COK]) {
   // BTHome nesneleri kimliğe göre artan sırada olmalı.
-  const uint8_t nesneler[OLAY_NESNE_UZ] = {
+  uint8_t nesneler[OLAY_NESNE_UZ + 2 + KART_OLAYI_UZ] = {
       0x01, (uint8_t)(d.pilYuzde > 100 ? 100 : d.pilYuzde),
       0x1A, (uint8_t)(d.kapiAcik ? 1 : 0),
       0x20, (uint8_t)(d.surguKilitli ? 0 : 1),
   };
+  size_t n = OLAY_NESNE_UZ;
+  if (d.kart.no != 0) {
+    nesneler[n++] = BTHOME_HAM;
+    nesneler[n++] = (uint8_t)KART_OLAYI_UZ;
+    nesneler[n++] = (uint8_t)(d.kart.no & 0xff);
+    nesneler[n++] = (uint8_t)(d.kart.no >> 8);
+    nesneler[n++] = d.kart.kod;
+    yaz32(&nesneler[n], d.kart.kartId);
+    n += 4;
+  }
   uint8_t s[4];
   yaz32(s, sayac);
   uint8_t nonce[13];
@@ -22,10 +32,9 @@ size_t olayPaketi(const uint8_t mac[6], const uint8_t anahtar[16], const OlayDur
   nonce[8] = BTHOME_BILGI_SIFRELI;
   memcpy(&nonce[9], s, 4);
   cikti[0] = BTHOME_BILGI_SIFRELI;
-  ccmSifrele(anahtar, nonce, sizeof(nonce), nullptr, 0, nesneler, OLAY_NESNE_UZ, cikti + 1,
-             cikti + 1 + OLAY_NESNE_UZ + 4, 4);
-  memcpy(cikti + 1 + OLAY_NESNE_UZ, s, 4);
-  return OLAY_PAKET_UZ;
+  ccmSifrele(anahtar, nonce, sizeof(nonce), nullptr, 0, nesneler, n, cikti + 1, cikti + 1 + n + 4, 4);
+  memcpy(cikti + 1 + n, s, 4);
+  return 1 + n + 8;
 }
 
 uint8_t pilYuzdesi(uint16_t mv) {
