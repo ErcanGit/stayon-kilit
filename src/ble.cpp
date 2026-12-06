@@ -17,11 +17,15 @@ static const uint8_t UUID_SERVIS[16] = KILIT_UUID(0x01);
 static const uint8_t UUID_KOMUT[16] = KILIT_UUID(0x02);
 static const uint8_t UUID_SONUC[16] = KILIT_UUID(0x03);
 static const uint8_t UUID_DURUM[16] = KILIT_UUID(0x04);
+static const uint8_t UUID_SINAMA[16] = KILIT_UUID(0x05);
+static const uint8_t UUID_TELEFON[16] = KILIT_UUID(0x06);
 
 static BLEService servis(UUID_SERVIS);
 static BLECharacteristic komutChr(UUID_KOMUT);
 static BLECharacteristic sonucChr(UUID_SONUC);
 static BLECharacteristic durumChr(UUID_DURUM);
+static BLECharacteristic sinamaChr(UUID_SINAMA);
+static BLECharacteristic telefonChr(UUID_TELEFON);
 
 static constexpr uint16_t ARALIK_HIZLI = 160;   // × 0,625 ms = 100 ms (değişiklikten sonra 3 sn)
 static constexpr uint16_t ARALIK_YAVAS = 1600;  // × 0,625 ms = 1 sn
@@ -34,6 +38,18 @@ static volatile bool komutVar = false;
 static uint8_t komutPaket[EN_COK_KOMUT + 1];
 static uint16_t komutUz = 0;
 static uint16_t komutBaglanti = BLE_CONN_HANDLE_INVALID;
+
+// Telefon kutusu ve sınama (bölüm 11). Sınama tek kullanımlık, SINAMA_OMUR_MS geçerli.
+static constexpr uint32_t SINAMA_OMUR_MS = 30UL * 1000;
+static volatile bool telefonVar = false;
+static uint8_t telefonIstek[TEL_ISTEK_UZ + 1];
+static uint16_t telefonUz = 0;
+static uint16_t telefonBaglanti = BLE_CONN_HANDLE_INVALID;
+static uint8_t sinama[SINAMA_UZ];
+static bool sinamaGecerli = false;
+static uint32_t sinamaMs = 0;
+static uint8_t telefonSinama[SINAMA_UZ];
+static bool telefonSinamaVar = false;
 
 static uint32_t olaySayac = 0;
 static uint32_t sonYayinMs = 0;
@@ -49,8 +65,33 @@ static void komutYazildi(uint16_t baglanti, BLECharacteristic* chr, uint8_t* ver
   uyandir();
 }
 
+void sinamaYenile() {
+  // Donanım RNG'si (SoftDevice). Havuzda 16 bayt yoksa sınama geçersiz kalır; ana döngü yeniden dener.
+  uint8_t yeni[SINAMA_UZ];
+  sinamaGecerli = sd_rand_application_vector_get(yeni, sizeof(yeni)) == NRF_SUCCESS;
+  if (!sinamaGecerli) memset(yeni, 0, sizeof(yeni));
+  memcpy(sinama, yeni, sizeof(yeni));
+  sinamaMs = millis();
+  sinamaChr.write(sinama, sizeof(sinama));
+}
+
+static void telefonYazildi(uint16_t baglanti, BLECharacteristic* chr, uint8_t* veri, uint16_t uz) {
+  (void)chr;
+  if (telefonVar) return;
+  telefonUz = uz > sizeof(telefonIstek) ? sizeof(telefonIstek) : uz;
+  memcpy(telefonIstek, veri, telefonUz);
+  telefonBaglanti = baglanti;
+  // Sınama burada tükenir: aynı yanıt ikinci kez kullanılamaz.
+  telefonSinamaVar = sinamaGecerli && millis() - sinamaMs < SINAMA_OMUR_MS;
+  memcpy(telefonSinama, sinama, SINAMA_UZ);
+  sinamaGecerli = false;
+  telefonVar = true;
+  uyandir();
+}
+
 static void baglandi(uint16_t baglanti) {
   (void)baglanti;
+  sinamaYenile();
   Serial.println("ble: baglanti");
 }
 
@@ -71,7 +112,14 @@ void baslat() {
   Bluefruit.configPrphBandwidth(BANDWIDTH_MAX);  // ATT MTU 247: 21+ baytlık komut tek yazmada sığar
   Bluefruit.begin(1, 0);
   Bluefruit.setTxPower(0);
-  Bluefruit.setName("StayOn Kilit");
+  // Ad "STK-" + MAC'in son 3 baytı: telefon kapısını adla süzer (Web Bluetooth MAC göstermez).
+  {
+    uint8_t mac[6];
+    macAl(mac);
+    char ad[12];
+    snprintf(ad, sizeof(ad), "STK-%02X%02X%02X", mac[3], mac[4], mac[5]);
+    Bluefruit.setName(ad);
+  }
   Bluefruit.autoConnLed(false);
   Bluefruit.Periph.setConnectCallback(baglandi);
   Bluefruit.Periph.setDisconnectCallback(koptu);
@@ -94,6 +142,17 @@ void baslat() {
   durumChr.setFixedLen(DURUM_UZ);
   durumChr.begin();
 
+  sinamaChr.setProperties(CHR_PROPS_READ);
+  sinamaChr.setPermission(SECMODE_OPEN, SECMODE_NO_ACCESS);
+  sinamaChr.setFixedLen(SINAMA_UZ);
+  sinamaChr.begin();
+
+  telefonChr.setProperties(CHR_PROPS_WRITE);
+  telefonChr.setPermission(SECMODE_NO_ACCESS, SECMODE_OPEN);
+  telefonChr.setMaxLen(TEL_ISTEK_UZ + 1);
+  telefonChr.setWriteCallback(telefonYazildi);
+  telefonChr.begin();
+
   Bluefruit.ScanResponse.addService(servis);
   Bluefruit.ScanResponse.addName();
   Bluefruit.Advertising.restartOnDisconnect(true);
@@ -110,6 +169,24 @@ bool komutAl(uint8_t* paket, uint16_t& uz, uint16_t& baglanti) {
   baglanti = komutBaglanti;
   komutVar = false;
   return true;
+}
+
+bool telefonAl(uint8_t* istek, uint16_t& uz, uint16_t& baglanti, uint8_t s[SINAMA_UZ], bool& sinamaVar) {
+  if (!telefonVar) return false;
+  uz = telefonUz;
+  memcpy(istek, telefonIstek, uz);
+  baglanti = telefonBaglanti;
+  memcpy(s, telefonSinama, SINAMA_UZ);
+  sinamaVar = telefonSinamaVar;
+  telefonVar = false;
+  return true;
+}
+
+void telefonSonucu(uint16_t baglanti, uint8_t kod, uint32_t kartId) {
+  // Telefon "sonuc" bildirimini alır: kod(1) | kart_id(4) (komut sonucundaki sayaç yerine)
+  uint8_t b[SONUC_UZ];
+  sonucPaketle(kod, kartId, b);
+  if (baglanti != BLE_CONN_HANDLE_INVALID) sonucChr.notify(baglanti, b, sizeof(b));
 }
 
 void sonucGonder(uint16_t baglanti, uint8_t kod, uint32_t sayac) {

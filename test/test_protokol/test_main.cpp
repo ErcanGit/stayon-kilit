@@ -364,6 +364,33 @@ static void test_kart_kararlari() {
   }
 }
 
+static void test_telefon_kararlari() {
+  uint8_t kPer[16], sinama[SINAMA_UZ], uid[7], kayit[KART_KAYIT_UZ], oda[16], k[16], beklenen[16];
+  hex(K_PER, kPer);
+  hex(TEL_SINAMA_HEX, sinama);
+  hex(TEL_UID, uid);
+  TEST_ASSERT_EQUAL(KART_KAYIT_UZ, hex(TEL_KAYIT, kayit));
+  for (size_t i = 0; i < N(TELEFON_KARARLARI); ++i) {
+    const TelefonVektor& v = TELEFON_KARARLARI[i];
+    uint8_t istek[TEL_ISTEK_UZ + 1], anahtar[16];
+    const size_t uz = hex(v.istek, istek);
+    hex(v.anahtar, anahtar);
+    KartDurumu d;
+    d.minSeri = v.min_seri;
+    d.karaAdet = v.kara_adet;
+    for (uint8_t j = 0; j < v.kara_adet; ++j) d.kara[j] = KaraGirdi{v.kara[j][0], v.kara[j][1]};
+    uint32_t yeni = 0;
+    const uint8_t kod = telefonKarar(istek, uz, v.sinama_var ? sinama : nullptr, anahtar, kPer, v.saat, d, false, yeni);
+    TEST_ASSERT_EQUAL_MESSAGE(v.sonuc, kod, v.ad);
+    TEST_ASSERT_EQUAL_UINT32_MESSAGE(v.yeni_min_seri, yeni, v.ad);
+    if (!strcmp(v.ad, "oda")) memcpy(oda, anahtar, 16);
+  }
+  // Oturum anahtarı türetmesi StayOn'un telefona verdiğiyle aynı
+  telefonOturumAnahtari(oda, uid, kayit, k);
+  hex(TEL_K_ODA, beklenen);
+  TEST_ASSERT_EQUAL_HEX8_ARRAY(beklenen, k, 16);
+}
+
 static void test_kart_paketleme() {
   // vektor_uret.py: misafir(UID, 7, ZAMAN, ZAMAN+86400, 5, [oda, lobi]); personel(30, maske 0b110); ana(31, 0b100)
   uint8_t uid[7], kPer[16], ad[2][16], c[KART_KAYIT_UZ], beklenen[KART_KAYIT_UZ];
@@ -524,6 +551,7 @@ int main() {
   RUN_TEST(test_komutlar_paketle_ve_coz);
   RUN_TEST(test_dogrulama);
   RUN_TEST(test_sonuclar);
+  RUN_TEST(test_telefon_kararlari);
   RUN_TEST(test_tekrar_ve_saat_geri_gitmez);
   RUN_TEST(test_sabit_esit);
   RUN_TEST(test_durum_paketi);

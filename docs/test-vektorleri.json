@@ -304,6 +304,12 @@
       "sayac": 4000000000,
       "paket": "0900286bee",
       "metin": "9:4000000000"
+    },
+    {
+      "kod": 6,
+      "sayac": 42,
+      "paket": "062a000000",
+      "metin": "6:42"
     }
   ],
   "kart": {
@@ -320,6 +326,167 @@
       "iv": "000102030405060708090a0b0c0d0e0f",
       "acik": "6bc1bee22e409f96e93d7e117393172aae2d8a571e03ac9c9eb76fac45af8e5130c81c46a35ce411e5fbc1191a0a52eff69f2445df4f9b17ad2b417be66c3710",
       "sifreli": "7649abac8119b246cee98e9b12e9197d5086cb9b507219ee95db113a917678b273bed6b8e3c1743b7116e69e222295163ff1caa1681fac09120eca307586e1a7"
+    },
+    "telefon": {
+      "uid": "f5010203040506",
+      "kayit": "010102004d00000000c90c6b801a0e6b05000000214268378d5a63495f752133cad0a1d400000000000000000000000000000000000000000000000000000000",
+      "sinama": "5a0f1e2d3c4b69788796a5b4c3d2e1f0",
+      "oturum_anahtarlari": {
+        "oda": "bfb5080c86f064f242e3ffd9fd016c7b",
+        "lobi": "7d87fa23a9b1dd5382ff5fe71f766f13"
+      },
+      "istekler": {
+        "oda": "010102004d00000000c90c6b801a0e6b05000000214268378d5a63495f752133cad0a1d400000000000000000000000000000000000000000000000000000000f5010203040506351824be569924e3",
+        "lobi": "010102004d00000000c90c6b801a0e6b05000000214268378d5a63495f752133cad0a1d400000000000000000000000000000000000000000000000000000000f5010203040506be89b3479617c002",
+        "baska_sinama": "010102004d00000000c90c6b801a0e6b05000000214268378d5a63495f752133cad0a1d400000000000000000000000000000000000000000000000000000000f501020304050628a1f0a986560252",
+        "personel": "010200001e00000000c90c6b801a0e6b00000000060000000000000040e243b356d5eb4400000000000000000000000000000000000000000000000000000000f501020304050670648d8299d57fa5",
+        "kisa": "010102004d00000000c90c6b801a0e6b05000000214268378d5a63495f752133cad0a1d400000000000000000000000000000000000000000000000000000000f5010203040506351824be569924",
+        "uid_bozuk": "010102004d00000000c90c6b801a0e6b05000000214268378d5a63495f752133cad0a1d400000000000000000000000000000000000000000000000000000000f4010203040506351824be569924e3"
+      },
+      "kilit_anahtarlari": {
+        "oda": "000102030405060708090a0b0c0d0e0f",
+        "lobi": "f0e0d0c0b0a090807060504030201000",
+        "baska": "00000000000000000000000000000000"
+      },
+      "kararlar": [
+        {
+          "ad": "oda",
+          "istek": "oda",
+          "anahtar": "oda",
+          "sinama_var": 1,
+          "saat": 1796000060,
+          "min_seri": 0,
+          "kara": [],
+          "sonuc": 0,
+          "yeni_min_seri": 5
+        },
+        {
+          "ad": "lobi",
+          "istek": "lobi",
+          "anahtar": "lobi",
+          "sinama_var": 1,
+          "saat": 1796000060,
+          "min_seri": 99,
+          "kara": [],
+          "sonuc": 0,
+          "yeni_min_seri": 99
+        },
+        {
+          "ad": "lobi_yaniti_odada",
+          "istek": "lobi",
+          "anahtar": "oda",
+          "sinama_var": 1,
+          "saat": 1796000060,
+          "min_seri": 0,
+          "kara": [],
+          "sonuc": 12,
+          "yeni_min_seri": 0
+        },
+        {
+          "ad": "baska_kapi",
+          "istek": "oda",
+          "anahtar": "baska",
+          "sinama_var": 1,
+          "saat": 1796000060,
+          "min_seri": 0,
+          "kara": [],
+          "sonuc": 12,
+          "yeni_min_seri": 0
+        },
+        {
+          "ad": "sinama_yok",
+          "istek": "oda",
+          "anahtar": "oda",
+          "sinama_var": 0,
+          "saat": 1796000060,
+          "min_seri": 0,
+          "kara": [],
+          "sonuc": 20,
+          "yeni_min_seri": 0
+        },
+        {
+          "ad": "baska_sinama",
+          "istek": "baska_sinama",
+          "anahtar": "oda",
+          "sinama_var": 1,
+          "saat": 1796000060,
+          "min_seri": 0,
+          "kara": [],
+          "sonuc": 12,
+          "yeni_min_seri": 0
+        },
+        {
+          "ad": "personel_kaydi",
+          "istek": "personel",
+          "anahtar": "oda",
+          "sinama_var": 1,
+          "saat": 1796000060,
+          "min_seri": 0,
+          "kara": [],
+          "sonuc": 12,
+          "yeni_min_seri": 0
+        },
+        {
+          "ad": "kisa",
+          "istek": "kisa",
+          "anahtar": "oda",
+          "sinama_var": 1,
+          "saat": 1796000060,
+          "min_seri": 0,
+          "kara": [],
+          "sonuc": 11,
+          "yeni_min_seri": 0
+        },
+        {
+          "ad": "uid_bozuk",
+          "istek": "uid_bozuk",
+          "anahtar": "oda",
+          "sinama_var": 1,
+          "saat": 1796000060,
+          "min_seri": 0,
+          "kara": [],
+          "sonuc": 12,
+          "yeni_min_seri": 0
+        },
+        {
+          "ad": "suresi_doldu",
+          "istek": "oda",
+          "anahtar": "oda",
+          "sinama_var": 1,
+          "saat": 1796086400,
+          "min_seri": 0,
+          "kara": [],
+          "sonuc": 14,
+          "yeni_min_seri": 0
+        },
+        {
+          "ad": "iptal",
+          "istek": "oda",
+          "anahtar": "oda",
+          "sinama_var": 1,
+          "saat": 1796000060,
+          "min_seri": 6,
+          "kara": [],
+          "sonuc": 15,
+          "yeni_min_seri": 6
+        },
+        {
+          "ad": "kara",
+          "istek": "oda",
+          "anahtar": "oda",
+          "sinama_var": 1,
+          "saat": 1796000060,
+          "min_seri": 0,
+          "kara": [
+            [
+              77,
+              1796000099
+            ]
+          ],
+          "sonuc": 16,
+          "yeni_min_seri": 0
+        }
+      ]
     },
     "turetme": [
       {

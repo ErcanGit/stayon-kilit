@@ -12,6 +12,7 @@ const char* sonucAdi(uint8_t kod) {
     case SURE: return "sure";
     case BICIM: return "bicim";
     case MOTOR: return "motor";
+    case SURGULU: return "surgulu";
     case ULASILAMADI: return "ulasilamadi";
   }
   return "?";

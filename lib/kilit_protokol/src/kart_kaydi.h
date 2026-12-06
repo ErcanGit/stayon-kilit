@@ -27,7 +27,13 @@ enum KartSonuc : uint8_t {
   KART_KAT = 17,
   KART_DND = 18,
   KART_SAAT_YOK = 19,
+  TEL_SINAMA = 20,  // telefon: geçerli sınama yok (okunmadı, kullanıldı ya da süresi doldu)
 };
+
+// Telefon anahtarı (docs/Protokol.md bölüm 11): misafir kart kaydı + sanal UID + sınama yanıtı.
+constexpr size_t SINAMA_UZ = 16;
+constexpr size_t TEL_ISTEK_UZ = KART_KAYIT_UZ + 7 + KART_MAC_UZ;  // 79
+constexpr uint8_t TEL_UID_ON_EK = 0xF5;
 
 const char* kartSonucAdi(uint8_t kod);
 
@@ -58,6 +64,17 @@ bool kartCoz(const uint8_t kayit[KART_KAYIT_UZ], KartKaydi& k);
 // seri (misafir, oda) → kat (personel/ana) → DND (personel).
 uint8_t kartKarar(const uint8_t uid[7], const uint8_t kayit[KART_KAYIT_UZ], const uint8_t kilitAnahtari[16],
                   const uint8_t kPer[16], uint32_t saat, const KartDurumu& d, bool dnd, uint32_t& yeniMinSeri);
+
+// K_tel = CMAC(kilit anahtarı, "STT1" | uid(7) | başlık(20)) (Python telefon_oturum_anahtari).
+void telefonOturumAnahtari(const uint8_t kilitAnahtari[16], const uint8_t uid[7], const uint8_t kayit[KART_KAYIT_UZ],
+                           uint8_t kTel[16]);
+// yanıt = CMAC(K_tel, "STT2" | sınama(16) | kayıt(64))[:8] (Python telefon_yaniti).
+void telefonYaniti(const uint8_t kTel[16], const uint8_t sinama[SINAMA_UZ], const uint8_t kayit[KART_KAYIT_UZ],
+                   uint8_t yanit[KART_MAC_UZ]);
+// Kilidin telefon kararı (Python telefon_karar): sınama (nullptr = yok) → biçim → yalnız misafir → yanıt →
+// kartKarar. istek = kayıt(64) | uid(7) | yanıt(8).
+uint8_t telefonKarar(const uint8_t* istek, size_t uz, const uint8_t* sinama, const uint8_t kilitAnahtari[16],
+                     const uint8_t kPer[16], uint32_t saat, const KartDurumu& d, bool dnd, uint32_t& yeniMinSeri);
 
 // Olay bildirimi için kayıttaki kart_id (doğrulanmadan; sürüm 1 değilse 0).
 uint32_t kartKimligi(const uint8_t kayit[KART_KAYIT_UZ]);

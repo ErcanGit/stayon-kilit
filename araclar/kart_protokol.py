@@ -37,11 +37,20 @@ KART_KARA = 16
 KART_KAT = 17
 KART_DND = 18         # personel kartı, "rahatsız etmeyin" açıkken
 KART_SAAT_YOK = 19    # kilidin saati ayarlanmamış; süre denetlenemez
+TEL_SINAMA = 20       # telefon: geçerli sınama yok (okunmadı, kullanıldı ya da süresi doldu)
 KART_SONUC_ADLARI = {
     ACILDI: "açıldı", MOTOR: "motor", KART_OKUNAMADI: "okunamadı", KART_BICIM: "biçim", KART_YETKISIZ: "yetkisiz",
     KART_ERKEN: "erken", KART_SURESI_DOLDU: "süresi doldu", KART_IPTAL: "iptal", KART_KARA: "kara liste",
-    KART_KAT: "kat", KART_DND: "rahatsız etmeyin", KART_SAAT_YOK: "saat yok",
+    KART_KAT: "kat", KART_DND: "rahatsız etmeyin", KART_SAAT_YOK: "saat yok", TEL_SINAMA: "sınama yok",
 }
+
+# Telefon anahtarı (bölüm 11): misafir kart kaydının aynısı, sanal UID'yle; sahiplik sınama-yanıtla kanıtlanır.
+TEL_ON_EK = b"STT1"           # oturum anahtarı türetme
+TEL_YANIT_ON_EK = b"STT2"     # sınama yanıtı
+SINAMA_UZ = 16
+TEL_ISTEK_UZ = 64 + 7 + 8     # kayıt | uid | yanıt
+TEL_UID_ON_EK = 0xF5          # StayOn'un verdiği sanal UID'lerin ilk baytı (fiziksel DESFire UID'leri 0x04)
+
 
 
 @dataclass(frozen=True)
@@ -166,6 +175,44 @@ def karar(uid: bytes, kayit: bytes, kilit_anahtari: bytes, k_per: bytes, saat: i
     if k.tur == TUR_PERSONEL and dnd:
         return KART_DND, durum.min_seri
     return ACILDI, durum.min_seri
+
+
+# ---- Telefon anahtarı (bölüm 11) ----------------------------------------------------------------------------
+
+def telefon_oturum_anahtari(kilit_anahtari: bytes, uid: bytes, kayit: bytes) -> bytes:
+    """K_tel = CMAC(kilit anahtarı, "STT1" | uid(7) | başlık(20)). StayOn her kapı için telefona verir; kilit
+    kendi anahtarından aynısını türetir. Kilidin anahtarı telefona hiç gitmez."""
+    if len(kilit_anahtari) != 16 or len(uid) != 7 or len(kayit) < BASLIK_UZ:
+        raise ValueError("anahtar 16, UID 7 bayt, kayıt en az başlık kadar olmalı")
+    return cmac(kilit_anahtari, TEL_ON_EK + uid + kayit[:BASLIK_UZ])
+
+
+def telefon_yaniti(k_tel: bytes, sinama: bytes, kayit: bytes) -> bytes:
+    return cmac(k_tel, TEL_YANIT_ON_EK + sinama + kayit)[:MAC_UZ]
+
+
+def telefon_istegi(kayit: bytes, uid: bytes, k_tel: bytes, sinama: bytes) -> bytes:
+    """Telefonun kilidin `telefon` niteliğine yazdığı 79 bayt."""
+    return kayit + uid + telefon_yaniti(k_tel, sinama, kayit)
+
+
+def telefon_karar(istek: bytes, sinama: bytes | None, kilit_anahtari: bytes, k_per: bytes, saat: int,
+                  durum: KartDurumu, dnd: bool) -> tuple[int, int]:
+    """Kilidin telefon kararı: sınama → biçim → yalnız misafir → yanıt → kart kararının aynısı (bölüm 6)."""
+    if sinama is None or len(sinama) != SINAMA_UZ:
+        return TEL_SINAMA, durum.min_seri
+    if len(istek) != TEL_ISTEK_UZ:
+        return KART_BICIM, durum.min_seri
+    kayit, uid, yanit = istek[:KAYIT_UZ], istek[KAYIT_UZ:KAYIT_UZ + 7], istek[KAYIT_UZ + 7:]
+    k = coz(kayit)
+    if k is None:
+        return KART_BICIM, durum.min_seri
+    if k.tur != TUR_MISAFIR:
+        return KART_YETKISIZ, durum.min_seri
+    k_tel = telefon_oturum_anahtari(kilit_anahtari, uid, kayit)
+    if not _esit(telefon_yaniti(k_tel, sinama, kayit), yanit):
+        return KART_YETKISIZ, durum.min_seri
+    return karar(uid, kayit, kilit_anahtari, k_per, saat, durum, dnd)
 
 
 # ---- İmzalı BLE ayarlarının kart durumuna etkisi (islem 3–6, dogrula ACILDI dedikten sonra) ---------------------

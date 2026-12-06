@@ -86,6 +86,7 @@ GATT bildirimi, 5 bayt: `kod(1) | sayac(4)`.
 | 3 | Süre doldu |
 | 4 | Biçim hatası |
 | 5 | Motor hatası |
+| 6 | Sürgülü: `aç` kabul edildi (sayaç tüketildi) ama gizlilik sürgüsü içeriden atılı; motor çalıştırılmadı. Sürgü dışarıdan açılmaz, acil durumda mekanik acil anahtar kullanılır. Anahtarlar okunamadıysa kilit motoru dener (kilit 0.4.0) |
 | 9 | **RCU üretir:** kilide ulaşılamadı ya da 3 sn içinde sonuç gelmedi |
 
 RCU sonucu oda durumunda `kilit_sonuc: "<kod>:<sayac>"` olarak yayınlar (gateway bunu StayOn'a iletir).
@@ -101,6 +102,8 @@ Kilit 1 sn aralıkla bağlanılabilir yayın yapar.
 | `komut` | `7b1e0002-3f4a-4c8e-9a51-5d7c0e2f6a10` | yaz (yanıtlı) | Bölüm 2 |
 | `sonuc` | `7b1e0003-3f4a-4c8e-9a51-5d7c0e2f6a10` | bildirim | Bölüm 3 |
 | `durum` | `7b1e0004-3f4a-4c8e-9a51-5d7c0e2f6a10` | oku | Bölüm 4.1 |
+| `sinama` | `7b1e0005-3f4a-4c8e-9a51-5d7c0e2f6a10` | oku | 16 bayt tek kullanımlık sınama (bölüm 11) |
+| `telefon` | `7b1e0006-3f4a-4c8e-9a51-5d7c0e2f6a10` | yaz (yanıtlı) | Telefon isteği, 79 bayt (bölüm 11) |
 
 ### 4.1 `durum` (14 bayt)
 
@@ -173,6 +176,7 @@ Kilidin kararı (ilk tutmayan kural sonucu belirler):
 | 17 | Kat yetkisi yok |
 | 18 | DND açık (personel) |
 | 19 | Kilidin saati yok |
+| 20 | Telefon: geçerli sınama yok (bölüm 11) |
 
 Misafir kartı iptali iki yoldan: (a) aynı odaya yeni kart basılınca serisi büyüktür, ilk kullanımda eskisini iptal
 eder; (b) hemen gerekiyorsa (kayıp kart, erken çıkış) StayOn `3 seri` ya da `4 kara ekle` gönderir.
@@ -217,6 +221,7 @@ Bir kartın türetilmiş anahtarı sızsa bile yalnız o kart etkilenir.
 | 1 | İlk sürüm: aç, DND ayarı, sonuç, durum, olay yayını |
 | 1 + F1 | Komut biçimi aynı (`surum` 1); işlem 3–6, işleme göre veri denetimi, kart kaydı v1, DESFire katmanı. F0 kilidi işlem 3–6'ya `4` döner (StayOn reddi görünce denemeyi seyreltir, kilit listesinde uyarı gösterir) |
 | 1 + F1 (kilit 0.3.0) | Olay yayınında kart olayı (bölüm 5, BTHome `0x54`); kartsız paket değişmedi |
+| 1 + F1 (kilit 0.4.0) | Sonuç kodu `6` sürgülü. Eski kilit sürgülü odada `0` döner; StayOn kendi sürgü bilgisiyle personeli önceden uyarır. Telefon anahtarı (bölüm 11): `sinama` ve `telefon` nitelikleri, kart sonucu `20`, yayın adı `STK-xxxxxx` |
 
 ## 10. Ortak kapılar (StayOn tarafı)
 
@@ -230,5 +235,37 @@ farkı StayOn'dadır:
   denetlemez, bu yüzden kayıp kart ve erken çıkışta (kartın kalan süresi 6 saatten uzunsa) kart ortak kapıların kara
   listesine girer. Normal çıkışta kart çıkış günü öğlene kadar zaten geçerlidir.
 - Personel ve ana kart: kilide ortak kapının katı yazılır (işlem 6); personel kartı kat maskesi bu katı içeriyorsa açar.
+
+## 11. Telefon anahtarı (ağ yokken telefonla açma)
+
+Telefon kilide Bluetooth ile doğrudan bağlanır; StayOn, gateway ve RCU gerekmez. Referans
+`araclar/kart_protokol.py` (`telefon_*`), kilit `lib/kilit_protokol/src/kart_kaydi.*` (`telefonKarar`).
+
+**Anahtar (StayOn verir, ağ varken):** misafir kartının aynısıdır (bölüm 6), yalnız UID fiziksel kartın değil,
+StayOn'un ürettiği **sanal UID**'dir (7 bayt, ilk bayt `0xF5`; DESFire UID'leri `0x04` ile başlar). StayOn
+konaklamanın serisini (bölüm 6, kural 6) kullanır: kart ve telefon birbirini iptal etmez, yeni konaklama ikisini
+birden iptal eder. Telefon her kapı için ayrıca bir **oturum anahtarı** alır:
+
+`K_tel = CMAC(o kilidin anahtarı, "STT1" | uid(7) | başlık(20))` (16 bayt)
+
+Kilidin kendi anahtarı telefona hiç gitmez; K_tel yalnız bu kayıt ve bu kapı için geçerlidir.
+
+**Açma:**
+
+1. Telefon kapıyı yayın adıyla bulur: `STK-` + MAC'in son 3 baytı (büyük harf onaltılık; ör. `STK-334455`).
+   StayOn bu adı anahtarla birlikte verir. (Web Bluetooth MAC göstermez; ad tarama yanıtındadır.)
+2. Bağlanır, `sonuc` bildirimine abone olur, `sinama`yı okur (16 bayt rastgele; kilit her bağlantıda ve her
+   denemeden sonra yenisini üretir, 30 sn geçerli, tek kullanımlık).
+3. `telefon`a yazar: `kayit(64) | uid(7) | yanit(8)`, `yanit = CMAC(K_tel, "STT2" | sinama(16) | kayit(64))[:8]`.
+4. Kilit karar verir, `sonuc` bildirimi `kod(1) | kart_id(4)` döner (komut sonucundaki sayaç yerine kart kimliği).
+
+**Kilidin kararı:** sınama yok/eski/kullanılmış → `20`; uzunluk ya da kayıt biçimi → `11`; kayıt misafir değil ya
+da yanıt tutmadı → `12`; sonra kart kararının aynısı (imza, kara liste, saat, süre, seri). Kabulde motor ve kart
+olayı yayını (bölüm 5) kartla aynıdır: StayOn kapı olaylarında `kart_id` telefon anahtarını gösterir.
+
+**Güvenlik notları:** Bağlantı şifresizdir; dinleyen biri kaydı ve UID'yi görür ama K_tel'i bilmediği için yeni
+sınamaya yanıt üretemez, eski yanıt da sınama tükendiği için işe yaramaz. İptal kartla aynıdır (kara liste, seri);
+ağ yokken kilide kara liste ulaşamaz, anahtar süresi (çıkış günü öğlen) sınır olur. Telefonu kapıdan uzakta tutup
+bağlantıyı aktaran saldırı (relay) bu sürümde önlenmez.
 
 Sonraki: yazılım güncelleme (F2).

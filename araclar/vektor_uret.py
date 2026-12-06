@@ -41,6 +41,57 @@ def _sabit(*parcalar: bytes):
     return ver
 
 
+def telefon_vektorleri() -> dict:
+    """Bölüm 11: sanal UID'li misafir kaydı, sınama-yanıt. Kilit aynı kararları vermeli."""
+    uid = bytes([kp.TEL_UID_ON_EK, 1, 2, 3, 4, 5, 6])
+    kayit = kp.misafir_paketle(uid, 77, ZAMAN, ZAMAN + 86400, 5, [ANAHTAR, LOBI])
+    personel = kp.personel_paketle(uid, kp.TUR_PERSONEL, 30, ZAMAN, ZAMAN + 86400, 0b110, K_PER)
+    sinama = bytes.fromhex("5a0f1e2d3c4b69788796a5b4c3d2e1f0")
+    baska_sinama = bytes.fromhex("00" * 15 + "01")
+    k_oda, k_lobi = kp.telefon_oturum_anahtari(ANAHTAR, uid, kayit), kp.telefon_oturum_anahtari(LOBI, uid, kayit)
+    istekler = {
+        "oda": kp.telefon_istegi(kayit, uid, k_oda, sinama),
+        "lobi": kp.telefon_istegi(kayit, uid, k_lobi, sinama),
+        "baska_sinama": kp.telefon_istegi(kayit, uid, k_oda, baska_sinama),
+        "personel": kp.telefon_istegi(personel, uid, kp.telefon_oturum_anahtari(K_PER, uid, personel), sinama),
+    }
+    istekler["kisa"] = istekler["oda"][:-1]
+    bozuk = bytearray(istekler["oda"])
+    bozuk[64] ^= 1                       # UID değişti: oturum anahtarı ve kayıt MAC'i tutmaz
+    istekler["uid_bozuk"] = bytes(bozuk)
+    anahtarlar = {"oda": ANAHTAR, "lobi": LOBI, "baska": bytes(16)}
+    S = ZAMAN + 60
+    durumlar = [  # ad, istek, kilit anahtarı, sınama var mı, saat, min_seri, kara
+        ("oda", "oda", "oda", 1, S, 0, []),
+        ("lobi", "lobi", "lobi", 1, S, 99, []),
+        ("lobi_yaniti_odada", "lobi", "oda", 1, S, 0, []),
+        ("baska_kapi", "oda", "baska", 1, S, 0, []),
+        ("sinama_yok", "oda", "oda", 0, S, 0, []),
+        ("baska_sinama", "baska_sinama", "oda", 1, S, 0, []),
+        ("personel_kaydi", "personel", "oda", 1, S, 0, []),
+        ("kisa", "kisa", "oda", 1, S, 0, []),
+        ("uid_bozuk", "uid_bozuk", "oda", 1, S, 0, []),
+        ("suresi_doldu", "oda", "oda", 1, ZAMAN + 86400, 0, []),
+        ("iptal", "oda", "oda", 1, S, 6, []),
+        ("kara", "oda", "oda", 1, S, 0, [(77, ZAMAN + 99)]),
+    ]
+    kararlar = []
+    for ad, istek, anahtar, sinama_var, saat, min_seri, kara in durumlar:
+        du = kp.KartDurumu(min_seri=min_seri, kara=list(kara))
+        kod, yeni = kp.telefon_karar(istekler[istek], sinama if sinama_var else None, anahtarlar[anahtar], K_PER,
+                                     saat, du, False)
+        kararlar.append({"ad": ad, "istek": istek, "anahtar": anahtar, "sinama_var": sinama_var, "saat": saat,
+                         "min_seri": min_seri, "kara": [list(g) for g in kara], "sonuc": kod, "yeni_min_seri": yeni})
+    beklenen = {k["ad"]: k["sonuc"] for k in kararlar}
+    assert beklenen == {"oda": 0, "lobi": 0, "lobi_yaniti_odada": 12, "baska_kapi": 12, "sinama_yok": 20,
+                        "baska_sinama": 12, "personel_kaydi": 12, "kisa": 11, "uid_bozuk": 12,
+                        "suresi_doldu": 14, "iptal": 15, "kara": 16}, beklenen
+    return {"uid": uid.hex(), "kayit": kayit.hex(), "sinama": sinama.hex(),
+            "oturum_anahtarlari": {"oda": k_oda.hex(), "lobi": k_lobi.hex()},
+            "istekler": {k: v.hex() for k, v in istekler.items()},
+            "kilit_anahtarlari": {k: v.hex() for k, v in anahtarlar.items()}, "kararlar": kararlar}
+
+
 def kart_vektorleri() -> dict:
     # FIPS-197 C.1 (AES-128 çözme) ve NIST SP 800-38A F.2.1 (CBC)
     fips = {"anahtar": "000102030405060708090a0b0c0d0e0f", "acik": "00112233445566778899aabbccddeeff",
@@ -135,6 +186,7 @@ def kart_vektorleri() -> dict:
                         "metin": kp.kart_olayi_metni(*kart) if kart else None})
     assert olaylar[0]["paket"] == "411369d55988e307000000004d5cbd"
     return {"k_oku": K_OKU.hex(), "k_yaz": K_YAZ.hex(), "k_per": K_PER.hex(), "aes_coz": fips, "cbc": cbc,
+            "telefon": telefon_vektorleri(),
             "turetme": turetme, "oturum": oturum, "kayitlar": {k: v.hex() for k, v in kayitlar.items()},
             "kilit_anahtarlari": {k: v.hex() for k, v in anahtarlar.items()}, "kararlar": kararlar,
             "okuma": okuma, "olaylar": olaylar}
@@ -195,7 +247,7 @@ def main() -> None:
                         "dnd_deger_2": 4, "seri_kisa": 4, "kara_ekle_bos": 4, "kara_ekle_eksik": 4,
                         "kara_ekle_dolu": 0, "kat_64": 4, "kat_63": 0}, beklenen
     sonuclar = [{"kod": k, "sayac": s, "paket": p.sonuc_paketle(k, s).hex(), "metin": p.sonuc_metni(k, s)}
-                for k, s in ((0, 1), (2, 10), (9, 4000000000))]
+                for k, s in ((0, 1), (2, 10), (9, 4000000000), (6, 42))]
     cikti = {"aciklama": "StayOn kilit protokolü test vektörleri (docs/Protokol.md). araclar/vektor_uret.py üretir.",
              "surum": p.SURUM, "rfc4493": {"anahtar": RFC_ANAHTAR, "ornekler": [{"mesaj": m, "cmac": c} for m, c in RFC]},
              "komutlar": komutlar, "dogrulama": dogrulama, "sonuclar": sonuclar, "kart": kart_vektorleri()}

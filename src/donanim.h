@@ -7,7 +7,7 @@
 #include "olay_yayini.h"
 
 #define KILIT_SURUM_ANA 0
-#define KILIT_SURUM_ARA 3
+#define KILIT_SURUM_ARA 4
 #define KILIT_SURUM_YAMA 0
 
 // Ana döngüyü uyandırır (kesmeden ya da görevden çağrılabilir).
@@ -77,6 +77,11 @@ void olayYayinla(const kilit::OlayDurumu& d);
 void isle(const kilit::OlayDurumu& d);
 void macAl(uint8_t mac[6]);  // görünen sırayla
 bool bagli();
+// Telefon anahtarı (bölüm 11): bekleyen istek varsa kopyalar. sinama, isteğin yazıldığı anda geçerli olan sınamadır
+// (yoksa sinamaVar false). Sınama her denemede tükenir; yenisi hemen üretilir.
+bool telefonAl(uint8_t* istek, uint16_t& uz, uint16_t& baglanti, uint8_t sinama[kilit::SINAMA_UZ], bool& sinamaVar);
+void telefonSonucu(uint16_t baglanti, uint8_t kod, uint32_t kartId);
+void sinamaYenile();
 }  // namespace ble
 
 // ---- Kart okuyucu (CLRC663, src/okuyucu.cpp; donanımda denenmedi) ----

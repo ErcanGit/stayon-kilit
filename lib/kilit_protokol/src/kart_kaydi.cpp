@@ -21,6 +21,7 @@ const char* kartSonucAdi(uint8_t kod) {
     case KART_KAT: return "kat";
     case KART_DND: return "rahatsiz etmeyin";
     case KART_SAAT_YOK: return "saat yok";
+    case TEL_SINAMA: return "sinama yok";
   }
   return "?";
 }
@@ -35,6 +36,42 @@ static void kartMac(const uint8_t anahtar[16], const uint8_t uid[7], const uint8
   uint8_t etiket[16];
   cmac(anahtar, g, 11 + uz, etiket);
   memcpy(mac, etiket, KART_MAC_UZ);
+}
+
+void telefonOturumAnahtari(const uint8_t kilitAnahtari[16], const uint8_t uid[7], const uint8_t kayit[KART_KAYIT_UZ],
+                           uint8_t kTel[16]) {
+  uint8_t g[4 + 7 + KART_BASLIK_UZ] = {'S', 'T', 'T', '1'};
+  memcpy(g + 4, uid, 7);
+  memcpy(g + 11, kayit, KART_BASLIK_UZ);
+  cmac(kilitAnahtari, g, sizeof(g), kTel);
+}
+
+void telefonYaniti(const uint8_t kTel[16], const uint8_t sinama[SINAMA_UZ], const uint8_t kayit[KART_KAYIT_UZ],
+                   uint8_t yanit[KART_MAC_UZ]) {
+  uint8_t g[4 + SINAMA_UZ + KART_KAYIT_UZ] = {'S', 'T', 'T', '2'};
+  memcpy(g + 4, sinama, SINAMA_UZ);
+  memcpy(g + 4 + SINAMA_UZ, kayit, KART_KAYIT_UZ);
+  uint8_t etiket[16];
+  cmac(kTel, g, sizeof(g), etiket);
+  memcpy(yanit, etiket, KART_MAC_UZ);
+}
+
+uint8_t telefonKarar(const uint8_t* istek, size_t uz, const uint8_t* sinama, const uint8_t kilitAnahtari[16],
+                     const uint8_t kPer[16], uint32_t saat, const KartDurumu& d, bool dnd, uint32_t& yeniMinSeri) {
+  yeniMinSeri = d.minSeri;
+  if (!sinama) return TEL_SINAMA;
+  if (!istek || uz != TEL_ISTEK_UZ) return KART_BICIM;
+  const uint8_t* kayit = istek;
+  const uint8_t* uid = istek + KART_KAYIT_UZ;
+  KartKaydi k;
+  if (!kartCoz(kayit, k)) return KART_BICIM;
+  if (k.tur != TUR_MISAFIR) return KART_YETKISIZ;
+  uint8_t kTel[16], yanit[KART_MAC_UZ];
+  telefonOturumAnahtari(kilitAnahtari, uid, kayit, kTel);
+  telefonYaniti(kTel, sinama, kayit, yanit);
+  memset(kTel, 0, sizeof(kTel));
+  if (!sabitEsit(yanit, KART_MAC_UZ, uid + 7, KART_MAC_UZ)) return KART_YETKISIZ;
+  return kartKarar(uid, kayit, kilitAnahtari, kPer, saat, d, dnd, yeniMinSeri);
 }
 
 static bool sifirMi(const uint8_t* p, size_t uz) {

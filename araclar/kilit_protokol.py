@@ -27,9 +27,9 @@ BASLIK_UZ = 13                      # surum, islem, sayac(4), zaman(4), gecerlil
 EN_COK_VERI = 64
 
 # Sonuç kodları (kilit → RCU). 9 kilitten değil RCU'dan gelir: kilide ulaşılamadı.
-ACILDI, IMZA, TEKRAR, SURE, BICIM, MOTOR, ULASILAMADI = 0, 1, 2, 3, 4, 5, 9
+ACILDI, IMZA, TEKRAR, SURE, BICIM, MOTOR, SURGULU, ULASILAMADI = 0, 1, 2, 3, 4, 5, 6, 9
 SONUC_ADLARI = {ACILDI: "tamam", IMZA: "imza", TEKRAR: "tekrar", SURE: "süre", BICIM: "biçim", MOTOR: "motor",
-                ULASILAMADI: "ulaşılamadı"}
+                SURGULU: "sürgülü", ULASILAMADI: "ulaşılamadı"}
 
 
 @dataclass(frozen=True)

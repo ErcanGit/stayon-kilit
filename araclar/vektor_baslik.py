@@ -75,7 +75,33 @@ def uret() -> str:
     satir += [f"    {{{r['kod']}, {r['sayac']}u, {s(r['paket'])}, {s(r['metin'])}}}," for r in v["sonuclar"]]
     satir += ["};", ""]
     satir += kart(v["kart"])
+    satir += telefon(v["kart"]["telefon"])
     return "\n".join(satir)
+
+
+def telefon(t: dict) -> list[str]:
+    """Bölüm 11: telefon anahtarı kararları."""
+    satir = [
+        "// ---- Telefon anahtarı ----",
+        f"static const char* const TEL_UID = {s(t['uid'])};",
+        f"static const char* const TEL_KAYIT = {s(t['kayit'])};",
+        f"static const char* const TEL_SINAMA_HEX = {s(t['sinama'])};",
+        f"static const char* const TEL_K_ODA = {s(t['oturum_anahtarlari']['oda'])};",
+        f"static const char* const TEL_K_LOBI = {s(t['oturum_anahtarlari']['lobi'])};",
+        "struct TelefonVektor {",
+        "  const char* ad; const char* istek; const char* anahtar; uint8_t sinama_var; uint32_t saat;",
+        "  uint32_t min_seri; uint8_t kara_adet; uint32_t kara[2][2]; uint8_t sonuc; uint32_t yeni_min_seri;",
+        "};",
+        "static const TelefonVektor TELEFON_KARARLARI[] = {",
+    ]
+    for d in t["kararlar"]:
+        assert len(d["kara"]) <= 2
+        kara = ", ".join(f"{{{x}u, {y}u}}" for x, y in d["kara"]) or "{0u, 0u}"
+        satir.append(f"    {{{s(d['ad'])}, {s(t['istekler'][d['istek']])}, {s(t['kilit_anahtarlari'][d['anahtar']])}, "
+                     f"{d['sinama_var']}, {d['saat']}u, {d['min_seri']}u, {len(d['kara'])}, {{{kara}}}, {d['sonuc']}, "
+                     f"{d['yeni_min_seri']}u}},")
+    satir += ["};", ""]
+    return satir
 
 
 def kart(k: dict) -> list[str]:

@@ -2,6 +2,8 @@
 // Akış: BLE "komut" yazılır → lib/kilit_protokol::dogrula (biçim → imza → tekrar → süre) → kabulse sayaç ve saat
 // ÖNCE kalıcı belleğe yazılır, SONRA motor çalışır → "sonuc" bildirimi. Anahtar değişiklikleri BTHome şifreli
 // yayınla duyurulur.
+// Telefon (bölüm 11): telefon bağlanır, "sinama"yı okur, "telefon"a kayıt + sanal UID + yanıt yazar → telefonKarar
+// (kart kararının aynısı + sınama yanıtı) → kabulse motor; sonuç "sonuc" bildirimiyle döner. Ağ gerekmez.
 // Kart (F1): okuyucu yoklanır → DESFire okuma (desfire::kartOku) → kartKarar → kabulse (min_seri değiştiyse önce
 // kaydedilir) motor. Kart kuralları imzalı BLE ayarlarıyla (işlem 3–6) değişir. Ayrıntı: docs/Protokol.md.
 #include <Arduino.h>
@@ -101,9 +103,17 @@ static uint8_t komutIsle(const uint8_t* paket, uint16_t uz, uint32_t& sayac) {
     Serial.println("HATA: kayit yazilamadi, islem yurutulmedi");
     return MOTOR;
   }
-  if (k.islem == ISLEM_AC) return motor::ac() ? ACILDI : MOTOR;
+  if (k.islem == ISLEM_AC) {
+    // Gizlilik sürgüsü dışarıdan açılmaz: motoru boşuna çalıştırma, "açıldı" deme. Sayaç yine tüketildi
+    // (aynı komut tekrar kullanılamaz). Anahtarlar okunamadıysa eskisi gibi dener.
+    const anahtarlar::Durum& a = anahtarlar::simdiki();
+    if (a.okundu && a.surgu) return SURGULU;
+    return motor::ac() ? ACILDI : MOTOR;
+  }
   return ACILDI;  // DND ve kart ayarları kaydedildi
 }
+
+static uint8_t kartKabul(uint8_t kod, uint32_t yeniMinSeri);
 
 // Okuyucuyu yoklar; kart varsa okur ve karara bağlar. Sonuç kodu (kart yoksa -1); kartId kayıttaki kimlik.
 static int kartIsle(uint32_t& kartId) {
@@ -135,6 +145,21 @@ static int kartIsle(uint32_t& kartId) {
   kartId = kartKimligi(k);
   uint32_t yeniMinSeri = kayit.kart.minSeri;
   const uint8_t kod = kartKarar(uid, k, kayit.anahtar, kayit.kPer, saat::simdi(), kayit.kart, kayit.dnd, yeniMinSeri);
+  return kartKabul(kod, yeniMinSeri);
+}
+
+// Telefon anahtarı (bölüm 11): kart kararının aynısı, sınama yanıtı ek olarak denetlenir.
+static uint8_t telefonIsle(const uint8_t* istek, uint16_t uz, const uint8_t* sinama, uint32_t& kartId) {
+  kartId = uz >= KART_KAYIT_UZ ? kartKimligi(istek) : 0;
+  if (!kayit.anahtarVar) return KART_OKUNAMADI;
+  uint32_t yeniMinSeri = kayit.kart.minSeri;
+  const uint8_t kod = telefonKarar(istek, uz, sinama, kayit.anahtar, kayit.kPer, saat::simdi(), kayit.kart, kayit.dnd,
+                                   yeniMinSeri);
+  return kartKabul(kod, yeniMinSeri);
+}
+
+// Kart ya da telefon kabul edildiyse: yeni misafir serisi motordan önce kalıcı olur, sonra motor.
+static uint8_t kartKabul(uint8_t kod, uint32_t yeniMinSeri) {
   if (kod != ACILDI) return kod;
   if (yeniMinSeri != kayit.kart.minSeri) {
     // Yeni misafir kartı eskisini iptal eder: motordan önce kalıcı olsun.
@@ -186,6 +211,22 @@ void loop() {
     ble::sonucGonder(baglanti, kod, sayac);
     gosterge::goster(kod == ACILDI ? (paket[1] == ISLEM_AC ? gosterge::ACILDI : gosterge::AYAR) : gosterge::RET);
     Serial.printf("komut: sayac %lu -> %u (%s)\n", (unsigned long)sayac, kod, sonucAdi(kod));
+    ble::durumYaz(durumTopla());
+  }
+
+  uint8_t istek[TEL_ISTEK_UZ + 1], sinama[SINAMA_UZ];
+  bool sinamaVar = false;
+  if (ble::telefonAl(istek, uz, baglanti, sinama, sinamaVar)) {
+    uint32_t kartId = 0;
+    const uint8_t kod = telefonIsle(istek, uz, sinamaVar ? sinama : nullptr, kartId);
+    ble::sinamaYenile();                 // sonraki deneme yeni sınamayla
+    ble::telefonSonucu(baglanti, kod, kartId);
+    sonKartOlayi.no = sonrakiOlayNo(sonKartOlayi.no);
+    sonKartOlayi.kod = kod;
+    sonKartOlayi.kartId = kartId;
+    olayYenile();                        // RCU duyarsa StayOn kapı olaylarına yazar (ağ gelince)
+    gosterge::goster(kod == ACILDI ? gosterge::ACILDI : gosterge::RET);
+    Serial.printf("telefon: kart %lu -> %u (%s)\n", (unsigned long)kartId, kod, kartSonucAdi(kod));
     ble::durumYaz(durumTopla());
   }
 
