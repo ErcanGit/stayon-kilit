@@ -7,7 +7,7 @@
 #include "olay_yayini.h"
 
 #define KILIT_SURUM_ANA 0
-#define KILIT_SURUM_ARA 4
+#define KILIT_SURUM_ARA 5
 #define KILIT_SURUM_YAMA 0
 
 // Ana döngüyü uyandırır (kesmeden ya da görevden çağrılabilir).

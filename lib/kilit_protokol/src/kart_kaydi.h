@@ -4,6 +4,8 @@
 #include <stddef.h>
 #include <stdint.h>
 
+#include "kilit_protokol.h"
+
 namespace kilit {
 
 constexpr uint8_t KART_KAYIT_SURUM = 1;
@@ -15,8 +17,9 @@ constexpr size_t KARA_KAPASITE = 32;
 
 enum KartTuru : uint8_t { TUR_MISAFIR = 1, TUR_PERSONEL = 2, TUR_ANA = 3 };
 
-// Kart sonuç kodları; 0 (ACILDI) ve 5 (MOTOR) komut kodlarıyla ortaktır.
+// Kart sonuç kodları; 0 (ACILDI), 5 (MOTOR) ve 6 (SURGULU) komut kodlarıyla ortaktır.
 enum KartSonuc : uint8_t {
+  ANA_SURGULU = 7,  // ana kart sürgülü kapıda kabul edildi, motor çalışır (StayOn müdüre bildirir)
   KART_OKUNAMADI = 10,
   KART_BICIM = 11,
   KART_YETKISIZ = 12,
@@ -36,6 +39,8 @@ constexpr size_t TEL_ISTEK_UZ = KART_KAYIT_UZ + 7 + KART_MAC_UZ;  // 79
 constexpr uint8_t TEL_UID_ON_EK = 0xF5;
 
 const char* kartSonucAdi(uint8_t kod);
+// Kart kabul edildi mi (motor çalışır): ACILDI ya da ANA_SURGULU.
+inline bool kartKabulMu(uint8_t kod) { return kod == ACILDI || kod == ANA_SURGULU; }
 
 struct KaraGirdi {
   uint32_t kartId;
@@ -61,9 +66,11 @@ bool kartCoz(const uint8_t kayit[KART_KAYIT_UZ], KartKaydi& k);
 
 // Kilidin kararı (Python `karar`). Dönüş sonuç kodu; yeniMinSeri kabul edilen misafir kartının odadaki
 // serisiyle yükselebilir (çağıran kalıcı belleğe yazar). Sıra: biçim → imza → kara liste → saat → süre →
-// seri (misafir, oda) → kat (personel/ana) → DND (personel).
+// seri (misafir, oda) → kat (personel/ana) → DND (personel) → sürgü (misafir/personel; ana kartta ANA_SURGULU).
+// Sürgülüyken yeniMinSeri değişmez.
 uint8_t kartKarar(const uint8_t uid[7], const uint8_t kayit[KART_KAYIT_UZ], const uint8_t kilitAnahtari[16],
-                  const uint8_t kPer[16], uint32_t saat, const KartDurumu& d, bool dnd, uint32_t& yeniMinSeri);
+                  const uint8_t kPer[16], uint32_t saat, const KartDurumu& d, bool dnd, bool surgu,
+                  uint32_t& yeniMinSeri);
 
 // K_tel = CMAC(kilit anahtarı, "STT1" | uid(7) | başlık(20)) (Python telefon_oturum_anahtari).
 void telefonOturumAnahtari(const uint8_t kilitAnahtari[16], const uint8_t uid[7], const uint8_t kayit[KART_KAYIT_UZ],
@@ -74,7 +81,8 @@ void telefonYaniti(const uint8_t kTel[16], const uint8_t sinama[SINAMA_UZ], cons
 // Kilidin telefon kararı (Python telefon_karar): sınama (nullptr = yok) → biçim → yalnız misafir → yanıt →
 // kartKarar. istek = kayıt(64) | uid(7) | yanıt(8).
 uint8_t telefonKarar(const uint8_t* istek, size_t uz, const uint8_t* sinama, const uint8_t kilitAnahtari[16],
-                     const uint8_t kPer[16], uint32_t saat, const KartDurumu& d, bool dnd, uint32_t& yeniMinSeri);
+                     const uint8_t kPer[16], uint32_t saat, const KartDurumu& d, bool dnd, bool surgu,
+                  uint32_t& yeniMinSeri);
 
 // Olay bildirimi için kayıttaki kart_id (doğrulanmadan; sürüm 1 değilse 0).
 uint32_t kartKimligi(const uint8_t kayit[KART_KAYIT_UZ]);

@@ -357,6 +357,7 @@
           "saat": 1796000060,
           "min_seri": 0,
           "kara": [],
+          "surgu": 0,
           "sonuc": 0,
           "yeni_min_seri": 5
         },
@@ -368,6 +369,7 @@
           "saat": 1796000060,
           "min_seri": 99,
           "kara": [],
+          "surgu": 0,
           "sonuc": 0,
           "yeni_min_seri": 99
         },
@@ -379,6 +381,7 @@
           "saat": 1796000060,
           "min_seri": 0,
           "kara": [],
+          "surgu": 0,
           "sonuc": 12,
           "yeni_min_seri": 0
         },
@@ -390,6 +393,7 @@
           "saat": 1796000060,
           "min_seri": 0,
           "kara": [],
+          "surgu": 0,
           "sonuc": 12,
           "yeni_min_seri": 0
         },
@@ -401,6 +405,7 @@
           "saat": 1796000060,
           "min_seri": 0,
           "kara": [],
+          "surgu": 0,
           "sonuc": 20,
           "yeni_min_seri": 0
         },
@@ -412,6 +417,7 @@
           "saat": 1796000060,
           "min_seri": 0,
           "kara": [],
+          "surgu": 0,
           "sonuc": 12,
           "yeni_min_seri": 0
         },
@@ -423,6 +429,7 @@
           "saat": 1796000060,
           "min_seri": 0,
           "kara": [],
+          "surgu": 0,
           "sonuc": 12,
           "yeni_min_seri": 0
         },
@@ -434,6 +441,7 @@
           "saat": 1796000060,
           "min_seri": 0,
           "kara": [],
+          "surgu": 0,
           "sonuc": 11,
           "yeni_min_seri": 0
         },
@@ -445,6 +453,7 @@
           "saat": 1796000060,
           "min_seri": 0,
           "kara": [],
+          "surgu": 0,
           "sonuc": 12,
           "yeni_min_seri": 0
         },
@@ -456,6 +465,7 @@
           "saat": 1796086400,
           "min_seri": 0,
           "kara": [],
+          "surgu": 0,
           "sonuc": 14,
           "yeni_min_seri": 0
         },
@@ -467,6 +477,7 @@
           "saat": 1796000060,
           "min_seri": 6,
           "kara": [],
+          "surgu": 0,
           "sonuc": 15,
           "yeni_min_seri": 6
         },
@@ -483,8 +494,21 @@
               1796000099
             ]
           ],
+          "surgu": 0,
           "sonuc": 16,
           "yeni_min_seri": 0
+        },
+        {
+          "ad": "surgulu",
+          "istek": "oda",
+          "anahtar": "oda",
+          "sinama_var": 1,
+          "saat": 1796000060,
+          "min_seri": 2,
+          "kara": [],
+          "surgu": 1,
+          "sonuc": 6,
+          "yeni_min_seri": 2
         }
       ]
     },
@@ -534,6 +558,7 @@
         "kat": 0,
         "kara": [],
         "dnd": 0,
+        "surgu": 0,
         "sonuc": 0,
         "yeni_min_seri": 5
       },
@@ -547,6 +572,7 @@
         "kat": 0,
         "kara": [],
         "dnd": 0,
+        "surgu": 0,
         "sonuc": 0,
         "yeni_min_seri": 5
       },
@@ -560,6 +586,7 @@
         "kat": 0,
         "kara": [],
         "dnd": 0,
+        "surgu": 0,
         "sonuc": 15,
         "yeni_min_seri": 6
       },
@@ -573,6 +600,7 @@
         "kat": 0,
         "kara": [],
         "dnd": 0,
+        "surgu": 0,
         "sonuc": 0,
         "yeni_min_seri": 99
       },
@@ -586,6 +614,7 @@
         "kat": 0,
         "kara": [],
         "dnd": 0,
+        "surgu": 0,
         "sonuc": 12,
         "yeni_min_seri": 0
       },
@@ -599,6 +628,7 @@
         "kat": 0,
         "kara": [],
         "dnd": 0,
+        "surgu": 0,
         "sonuc": 12,
         "yeni_min_seri": 0
       },
@@ -612,6 +642,7 @@
         "kat": 0,
         "kara": [],
         "dnd": 0,
+        "surgu": 0,
         "sonuc": 13,
         "yeni_min_seri": 0
       },
@@ -625,6 +656,7 @@
         "kat": 0,
         "kara": [],
         "dnd": 0,
+        "surgu": 0,
         "sonuc": 14,
         "yeni_min_seri": 0
       },
@@ -638,6 +670,7 @@
         "kat": 0,
         "kara": [],
         "dnd": 0,
+        "surgu": 0,
         "sonuc": 19,
         "yeni_min_seri": 0
       },
@@ -660,6 +693,7 @@
           ]
         ],
         "dnd": 0,
+        "surgu": 0,
         "sonuc": 16,
         "yeni_min_seri": 0
       },
@@ -673,6 +707,7 @@
         "kat": 0,
         "kara": [],
         "dnd": 1,
+        "surgu": 0,
         "sonuc": 0,
         "yeni_min_seri": 5
       },
@@ -686,6 +721,7 @@
         "kat": 0,
         "kara": [],
         "dnd": 0,
+        "surgu": 0,
         "sonuc": 12,
         "yeni_min_seri": 0
       },
@@ -699,6 +735,7 @@
         "kat": 0,
         "kara": [],
         "dnd": 0,
+        "surgu": 0,
         "sonuc": 11,
         "yeni_min_seri": 0
       },
@@ -712,6 +749,7 @@
         "kat": 1,
         "kara": [],
         "dnd": 0,
+        "surgu": 0,
         "sonuc": 0,
         "yeni_min_seri": 10
       },
@@ -725,6 +763,7 @@
         "kat": 0,
         "kara": [],
         "dnd": 0,
+        "surgu": 0,
         "sonuc": 17,
         "yeni_min_seri": 0
       },
@@ -738,6 +777,7 @@
         "kat": 2,
         "kara": [],
         "dnd": 1,
+        "surgu": 0,
         "sonuc": 18,
         "yeni_min_seri": 0
       },
@@ -751,6 +791,7 @@
         "kat": 2,
         "kara": [],
         "dnd": 1,
+        "surgu": 0,
         "sonuc": 0,
         "yeni_min_seri": 0
       },
@@ -764,6 +805,7 @@
         "kat": 1,
         "kara": [],
         "dnd": 0,
+        "surgu": 0,
         "sonuc": 17,
         "yeni_min_seri": 0
       },
@@ -782,7 +824,106 @@
           ]
         ],
         "dnd": 0,
+        "surgu": 0,
         "sonuc": 16,
+        "yeni_min_seri": 0
+      },
+      {
+        "ad": "misafir_surgulu",
+        "kayit": "misafir",
+        "anahtar": "oda",
+        "uid": "04a1b2c3d4e580",
+        "saat": 1796000060,
+        "min_seri": 2,
+        "kat": 0,
+        "kara": [],
+        "dnd": 0,
+        "surgu": 1,
+        "sonuc": 6,
+        "yeni_min_seri": 2
+      },
+      {
+        "ad": "misafir_iptal_surgulu",
+        "kayit": "misafir",
+        "anahtar": "oda",
+        "uid": "04a1b2c3d4e580",
+        "saat": 1796000060,
+        "min_seri": 6,
+        "kat": 0,
+        "kara": [],
+        "dnd": 0,
+        "surgu": 1,
+        "sonuc": 15,
+        "yeni_min_seri": 6
+      },
+      {
+        "ad": "personel_surgulu",
+        "kayit": "personel",
+        "anahtar": "oda",
+        "uid": "04a1b2c3d4e580",
+        "saat": 1796000060,
+        "min_seri": 0,
+        "kat": 2,
+        "kara": [],
+        "dnd": 0,
+        "surgu": 1,
+        "sonuc": 6,
+        "yeni_min_seri": 0
+      },
+      {
+        "ad": "personel_dnd_surgulu",
+        "kayit": "personel",
+        "anahtar": "oda",
+        "uid": "04a1b2c3d4e580",
+        "saat": 1796000060,
+        "min_seri": 0,
+        "kat": 2,
+        "kara": [],
+        "dnd": 1,
+        "surgu": 1,
+        "sonuc": 18,
+        "yeni_min_seri": 0
+      },
+      {
+        "ad": "ana_surgulu",
+        "kayit": "ana",
+        "anahtar": "oda",
+        "uid": "04a1b2c3d4e580",
+        "saat": 1796000060,
+        "min_seri": 0,
+        "kat": 2,
+        "kara": [],
+        "dnd": 0,
+        "surgu": 1,
+        "sonuc": 7,
+        "yeni_min_seri": 0
+      },
+      {
+        "ad": "ana_dnd_surgulu",
+        "kayit": "ana",
+        "anahtar": "oda",
+        "uid": "04a1b2c3d4e580",
+        "saat": 1796000060,
+        "min_seri": 0,
+        "kat": 2,
+        "kara": [],
+        "dnd": 1,
+        "surgu": 1,
+        "sonuc": 7,
+        "yeni_min_seri": 0
+      },
+      {
+        "ad": "ana_yanlis_kat_surgulu",
+        "kayit": "ana",
+        "anahtar": "oda",
+        "uid": "04a1b2c3d4e580",
+        "saat": 1796000060,
+        "min_seri": 0,
+        "kat": 1,
+        "kara": [],
+        "dnd": 0,
+        "surgu": 1,
+        "sonuc": 17,
         "yeni_min_seri": 0
       }
     ],

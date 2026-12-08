@@ -44,13 +44,19 @@ bool kayitKaydet() {
   return kalici::kaydet(kayit);
 }
 
+// Gizlilik sürgüsü içeriden atılı mı. Anahtarlar okunamadıysa atılı sayılmaz (kapı yine açılabilsin).
+static bool surgulu() {
+  const anahtarlar::Durum& a = anahtarlar::simdiki();
+  return a.okundu && a.surgu;
+}
+
 static OlayDurumu olayDurumu() {
   const anahtarlar::Durum& a = anahtarlar::simdiki();
   OlayDurumu d;
   d.pilYuzde = pilYuzdesi(sonPilMv);
   // Dil anahtarı etkin = kapı kapalı (dil karşılıkta). Deneme kilidinde doğrulanmalı.
   d.kapiAcik = a.okundu && !a.dil;
-  d.surguKilitli = a.okundu && a.surgu;
+  d.surguKilitli = surgulu();
   d.kart = sonKartOlayi;
   return d;
 }
@@ -106,8 +112,7 @@ static uint8_t komutIsle(const uint8_t* paket, uint16_t uz, uint32_t& sayac) {
   if (k.islem == ISLEM_AC) {
     // Gizlilik sürgüsü dışarıdan açılmaz: motoru boşuna çalıştırma, "açıldı" deme. Sayaç yine tüketildi
     // (aynı komut tekrar kullanılamaz). Anahtarlar okunamadıysa eskisi gibi dener.
-    const anahtarlar::Durum& a = anahtarlar::simdiki();
-    if (a.okundu && a.surgu) return SURGULU;
+    if (surgulu()) return SURGULU;
     return motor::ac() ? ACILDI : MOTOR;
   }
   return ACILDI;  // DND ve kart ayarları kaydedildi
@@ -144,7 +149,8 @@ static int kartIsle(uint32_t& kartId) {
 
   kartId = kartKimligi(k);
   uint32_t yeniMinSeri = kayit.kart.minSeri;
-  const uint8_t kod = kartKarar(uid, k, kayit.anahtar, kayit.kPer, saat::simdi(), kayit.kart, kayit.dnd, yeniMinSeri);
+  const uint8_t kod = kartKarar(uid, k, kayit.anahtar, kayit.kPer, saat::simdi(), kayit.kart, kayit.dnd, surgulu(),
+                                yeniMinSeri);
   return kartKabul(kod, yeniMinSeri);
 }
 
@@ -154,13 +160,13 @@ static uint8_t telefonIsle(const uint8_t* istek, uint16_t uz, const uint8_t* sin
   if (!kayit.anahtarVar) return KART_OKUNAMADI;
   uint32_t yeniMinSeri = kayit.kart.minSeri;
   const uint8_t kod = telefonKarar(istek, uz, sinama, kayit.anahtar, kayit.kPer, saat::simdi(), kayit.kart, kayit.dnd,
-                                   yeniMinSeri);
+                                   surgulu(), yeniMinSeri);
   return kartKabul(kod, yeniMinSeri);
 }
 
 // Kart ya da telefon kabul edildiyse: yeni misafir serisi motordan önce kalıcı olur, sonra motor.
 static uint8_t kartKabul(uint8_t kod, uint32_t yeniMinSeri) {
-  if (kod != ACILDI) return kod;
+  if (!kartKabulMu(kod)) return kod;
   if (yeniMinSeri != kayit.kart.minSeri) {
     // Yeni misafir kartı eskisini iptal eder: motordan önce kalıcı olsun.
     kayit.kart.minSeri = yeniMinSeri;
@@ -169,7 +175,7 @@ static uint8_t kartKabul(uint8_t kod, uint32_t yeniMinSeri) {
       return MOTOR;
     }
   }
-  return motor::ac() ? ACILDI : MOTOR;
+  return motor::ac() ? kod : (uint8_t)MOTOR;
 }
 
 void setup() {
@@ -239,7 +245,7 @@ void loop() {
       sonKartOlayi.kod = (uint8_t)kod;
       sonKartOlayi.kartId = kartId;
       olayYenile();   // RCU duysun → StayOn kapı olayları
-      gosterge::goster(kod == ACILDI ? gosterge::ACILDI : gosterge::RET);
+      gosterge::goster(kartKabulMu((uint8_t)kod) ? gosterge::ACILDI : gosterge::RET);
       Serial.printf("kart: %02X%02X%02X%02X%02X%02X%02X -> %d (%s)\n", sonKartUid[0], sonKartUid[1], sonKartUid[2],
                     sonKartUid[3], sonKartUid[4], sonKartUid[5], sonKartUid[6], kod, kartSonucAdi((uint8_t)kod));
       ble::durumYaz(durumTopla());

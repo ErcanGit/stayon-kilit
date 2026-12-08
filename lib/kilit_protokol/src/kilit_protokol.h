@@ -33,7 +33,7 @@ enum Sonuc : uint8_t {
   SURE = 3,
   BICIM = 4,
   MOTOR = 5,
-  SURGULU = 6,  // 0.4.0: "aç" kabul edildi ama sürgü içeriden atılı; motor çalıştırılmadı
+  SURGULU = 6,  // 0.4.0: "aç" kabul edildi ama sürgü içeriden atılı; motor çalıştırılmadı (0.5.0: kart ve telefon da)
   ULASILAMADI = 9,
 };
 

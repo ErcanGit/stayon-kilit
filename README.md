@@ -10,9 +10,9 @@ sonucu bildirir. Sürgü, kapı ve pil değişiklikleri şifreli BTHome yayını
 - Python referans uygulaması: [araclar/kilit_protokol.py](araclar/kilit_protokol.py)
 - Tasarım ve donanım: `stayon-rcu/docs/Kilit-Modulu-Prototip-Taslagi.md`
 
-**Durum: F0 (masa prototipi).** Yalnız imzalı telefon/konsol açması ve DND ayarı. Desfire kartla çevrimdışı açma,
-olay kaydı (`olaylar` özelliği), kara liste ve yazılım güncelleme F1'de. Donanım henüz alınmadı: kod derlenir ve
-protokol birim testlerinden geçer, kartta denenmedi.
+**Durum: F0 + F1 yazılımı (0.5.0).** İmzalı telefon/konsol açması, DND ayarı, DESFire kartla çevrimdışı açma (CLRC663),
+kart serisi, kara liste, kart olayı yayını ve ağ yokken telefonla açma yazıldı. Yazılım güncelleme ve düşük güçlü kart
+algılama F2'de. Donanım henüz alınmadı: kod derlenir ve protokol birim testlerinden geçer, kartta denenmedi.
 
 ## 1. Derleme ve test
 
@@ -54,6 +54,8 @@ powershell -ExecutionPolicy Bypass -File araclar\native-test-docker.ps1
 |---|---|
 | `anahtar <32 hex>` | Kilit anahtarını (komut imzası) yazar. **Son sayaç 0'a döner** (yeni anahtar = yeni kimlik; StayOn sayacı 1'den başlatır). Anahtar hiçbir zaman geri yazdırılmaz |
 | `olay_anahtari <32 hex>` | BTHome olay yayını anahtarı. Gateway'deki `kilit_olay_anahtari` ile aynı olmalı |
+| `kart_anahtarlari <32 hex> <32 hex>` | Otelin kart anahtarları: K_oku ve K_per (Protokol bölüm 1) |
+| `kat <0–63>` | Kilidin katı (personel kartı kapsamı) |
 | `durum` | Sürüm, MAC (gateway kurulumuna yazılır), anahtar var/yok, son sayaç, saat, DND, pil, anahtarlar, motor |
 | `ac` | İmzasız açma. **Yalnız geliştirme derlemesinde** (`-DKILIT_GELISTIRME=1`, `env:dk`'da açık) |
 | `sifirla` | Anahtarlar, sayaç ve saat silinir (fabrika ayarı) |
@@ -65,11 +67,13 @@ powershell -ExecutionPolicy Bypass -File araclar\native-test-docker.ps1
 |---|---|---|
 | Protokol (taşınabilir C++) | `lib/kilit_protokol/src/kilit_protokol.*` | `dogrula`: biçim → imza (sabit sürede) → tekrar → süre; kabulde sayaç kaydedilir, saat = max(saat, zaman). Python `dogrula` ile birebir |
 | AES-128, CMAC, CCM | `lib/kilit_protokol/src/aes.*` | `stayon-rcu/lib/kurallar/src/aes_ccm.*` kopyası + RFC 4493 CMAC |
-| BTHome olay paketi | `lib/kilit_protokol/src/olay_yayini.*` | Nesneler 0x01 pil %, 0x1A kapı, 0x20 kilit (0 = sürgü atılmış) |
+| BTHome olay paketi | `lib/kilit_protokol/src/olay_yayini.*` | Nesneler 0x01 pil %, 0x1A kapı, 0x20 kilit (0 = sürgü atılmış), 0x54 kart olayı |
 | Kalıcı kayıt biçimi | `lib/kilit_protokol/src/kalici_kayit.*` | 64 bayt, CRC32; anahtar, olay anahtarı, son sayaç, saat, BTHome sayacı, DND |
 | Pin tablosu | `src/pinler.h` | Taslaktaki ana kart tablosu |
-| GATT + yayın | `src/ble.cpp` | Servis `7b1e0001-…`: `komut` (yanıtlı yazma), `sonuc` (bildirim), `durum` (oku, 14 bayt). Yayın 1 sn, değişiklikte 3 sn boyunca 100 ms; 60 sn'de bir yenilenir |
+| GATT + yayın | `src/ble.cpp` | Servis `7b1e0001-…`: `komut` (yanıtlı yazma), `sonuc` (bildirim), `durum` (oku, 14 bayt), `sinama` ve `telefon` (ağ yokken telefonla açma). Yayın 1 sn, değişiklikte 3 sn boyunca 100 ms; 60 sn'de bir yenilenir |
 | Motor, gösterge, anahtarlar, pil, saat, kalıcı bellek | `src/donanim.cpp` | DRV8837 zamanlı darbe; LED/buzzer kısa desenler; 5 giriş kesmeyle; InternalFileSystem |
+| Kart kaydı ve DESFire | `lib/kilit_protokol/src/kart_kaydi.*`, `desfire.*` | Protokol bölüm 6, 7, 11 |
+| Kart okuyucu (CLRC663) | `src/okuyucu.cpp` | 300 ms yoklama; LPCD F2'de. Donanımda denenmedi |
 | Konsol | `src/konsol.cpp` | Bölüm 2 |
 
 Komutun yolu: BLE `komut` yazılır → ana döngü uyanır → `dogrula` → kabulse sayaç ve saat **önce** kalıcı belleğe
@@ -79,13 +83,13 @@ Saat: kabul edilen her komut imzalı zamanı taşır; kilidin saati bu zamana il
 ile sayar. Saat 0 ise (hiç ayarlanmamış) sayılmaz. Açılışta en son kaydedilen saatten devam eder (en çok saatte bir
 kaydedilir), yani elektrik kesintisinden sonra geride kalabilir ama hiç geri gitmez; ilk komutla düzelir.
 
-BLE yayını: nRF52 SoftDevice tek yayın kümesi çalıştırdığı için BTHome hizmet verisi (UUID `0xFCD2`, 15 bayt)
+BLE yayını: nRF52 SoftDevice tek yayın kümesi çalıştırdığı için BTHome hizmet verisi (UUID `0xFCD2`; 15 bayt, kart olayıyla 24)
 bağlanılabilir yayının içindedir; 128 bit servis UUID'si ve ad tarama yanıtındadır. BTHome sayacı kalıcı
 bellekte 64'lük adımlarla ayrılır: yeniden başlatmada da geri gitmez.
 
 ## 4. Donanım olmadan doğrulanan / donanım gerektiren
 
-Doğrulanan: `pio test -e native` (12 test; bütün JSON vektörleri, durum paketi, BTHome paketinin Python
+Doğrulanan: `pio test -e native` (22 test; bütün JSON vektörleri, durum paketi, BTHome paketinin Python
 `cryptography` AESCCM ile bağımsız üretilmiş bir vektörle eşleşmesi, kalıcı kayıt CRC'si) ve `pio run -e dk`
 derlemesi.
 
@@ -103,7 +107,7 @@ Kartta denenecekler:
 
 ## 5. Güvenlik notları
 
-- Kilit anahtarı F0'da dahili flaşta (InternalFileSystem) düz durur. F1+: ATECC608B (U5) ya da en azından
+- Anahtarlar dahili flaşta (InternalFileSystem) düz durur. F2: ATECC608B (U5) ya da en azından
   APPROTECT + flaş koruması.
 - USB konsoldan anahtar yazılabilir: üretim yazılımında USB konsol ve `ac` derlenmez; programlama yalnız SWD
   (TP1), ardından APPROTECT.

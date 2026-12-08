@@ -86,8 +86,8 @@ def test_mac_bozulursa_okuyucu_reddeder():
         d.kart_oku(d.Okuyucu(bozan), d.turet(K_OKU, UID))
 
 
-def _karar(kayit, anahtar=ODA, saat=T + 60, durum=None, dnd=False, uid=UID):
-    return kp.karar(uid, kayit, anahtar, K_PER, saat, durum or kp.KartDurumu(), dnd)
+def _karar(kayit, anahtar=ODA, saat=T + 60, durum=None, dnd=False, uid=UID, surgu=False):
+    return kp.karar(uid, kayit, anahtar, K_PER, saat, durum or kp.KartDurumu(), dnd, surgu)
 
 
 def test_misafir_kararlari():
@@ -108,6 +108,17 @@ def test_misafir_kararlari():
     bozuk = bytearray(k)
     bozuk[16] ^= 1                                                            # seri değiştirilmiş
     assert _karar(bytes(bozuk))[0] == kp.KART_YETKISIZ
+
+
+def test_surgu():
+    mis = kp.misafir_paketle(UID, 7, T, T + 86400, 5, [ODA, LOBI])
+    per = kp.personel_paketle(UID, kp.TUR_PERSONEL, 30, T, T + 86400, 1, K_PER)
+    ana = kp.personel_paketle(UID, kp.TUR_ANA, 31, T, T + 86400, 1, K_PER)
+    assert _karar(mis, durum=kp.KartDurumu(min_seri=2), surgu=True) == (p.SURGULU, 2)   # eski kart iptal olmaz
+    assert _karar(mis, anahtar=BASKA, surgu=True)[0] == kp.KART_YETKISIZ      # yetkisiz karta sürgü bilgisi verilmez
+    assert _karar(per, surgu=True)[0] == p.SURGULU
+    assert _karar(per, dnd=True, surgu=True)[0] == kp.KART_DND
+    assert _karar(ana, surgu=True)[0] == kp.ANA_SURGULU                       # ana kart açar, ayrı kodla
 
 
 def test_personel_ve_ana():

@@ -86,7 +86,7 @@ GATT bildirimi, 5 bayt: `kod(1) | sayac(4)`.
 | 3 | Süre doldu |
 | 4 | Biçim hatası |
 | 5 | Motor hatası |
-| 6 | Sürgülü: `aç` kabul edildi (sayaç tüketildi) ama gizlilik sürgüsü içeriden atılı; motor çalıştırılmadı. Sürgü dışarıdan açılmaz, acil durumda mekanik acil anahtar kullanılır. Anahtarlar okunamadıysa kilit motoru dener (kilit 0.4.0) |
+| 6 | Sürgülü: `aç` kabul edildi (sayaç tüketildi) ama gizlilik sürgüsü içeriden atılı; motor çalıştırılmadı. Acil durumda ana kart (bölüm 6, kural 8) ya da mekanik acil anahtar kullanılır. Anahtarlar okunamadıysa kilit motoru dener (kilit 0.4.0) |
 | 9 | **RCU üretir:** kilide ulaşılamadı ya da 3 sn içinde sonuç gelmedi |
 
 RCU sonucu oda durumunda `kilit_sonuc: "<kod>:<sayac>"` olarak yayınlar (gateway bunu StayOn'a iletir).
@@ -159,13 +159,18 @@ Kilidin kararı (ilk tutmayan kural sonucu belirler):
 3. **Kara liste** — `kart_id` listede → `16`.
 4. **Saat** — kilidin saati 0 (hiç ayarlanmamış) → `19`.
 5. **Süre** — saat < `baslangic` → `13`; saat ≥ `bitis` → `14`.
-6. Misafir, **odanın kilidi** (0. girdi): `seri < min_seri` → `15`; değilse `min_seri = seri` (yeni basılan kart
+6. Misafir, **odanın kilidi** (0. girdi): `seri < min_seri` → `15`; değilse kabulde `min_seri = seri` (yeni basılan kart
    eskisini ilk kullanımda iptal eder; kalıcı belleğe motordan önce yazılır). Ortak kapılarda seri denetlenmez.
 7. Personel/ana: kilidin katı maskede yoksa → `17`. Personel ve DND açık → `18` (ana kart DND'yi geçer).
-8. Kabul → motor; `0` ya da `5`.
+8. **Sürgü** (kilit 0.5.0) — misafir ya da personel, gizlilik sürgüsü içeriden atılı → `6`. Motor çalışmaz, `min_seri`
+   değişmez. Ana kart (acil giriş) kabul edilir: motor çalışır, sonuç `0` yerine `7`; StayOn müdüre bildirir. Kapının
+   açılması için kilit gövdesinde dış kol sürgüyü de geri çekmelidir. Anahtarlar okunamadıysa sürgü atılı sayılmaz.
+9. Kabul → motor; `0` (sürgülüyken ana kart `7`) ya da `5`.
 
 | Kod | Anlam |
 |---|---|
+| 6 | Kapı içeriden sürgülü (kural 8) |
+| 7 | Sürgülüyken ana kartla açıldı: motor çalıştı (kural 8) |
 | 10 | Okunamadı: StayOn kartı değil, UID 7 bayt değil, kilidin kart anahtarları yok ya da DESFire oturumu kurulamadı |
 | 11 | Kayıt biçimi bozuk |
 | 12 | Bu kapı için yetkisiz (MAC yok/tutmadı) |
@@ -222,6 +227,7 @@ Bir kartın türetilmiş anahtarı sızsa bile yalnız o kart etkilenir.
 | 1 + F1 | Komut biçimi aynı (`surum` 1); işlem 3–6, işleme göre veri denetimi, kart kaydı v1, DESFire katmanı. F0 kilidi işlem 3–6'ya `4` döner (StayOn reddi görünce denemeyi seyreltir, kilit listesinde uyarı gösterir) |
 | 1 + F1 (kilit 0.3.0) | Olay yayınında kart olayı (bölüm 5, BTHome `0x54`); kartsız paket değişmedi |
 | 1 + F1 (kilit 0.4.0) | Sonuç kodu `6` sürgülü. Eski kilit sürgülü odada `0` döner; StayOn kendi sürgü bilgisiyle personeli önceden uyarır. Telefon anahtarı (bölüm 11): `sinama` ve `telefon` nitelikleri, kart sonucu `20`, yayın adı `STK-xxxxxx` |
+| 1 + F1 (kilit 0.5.0) | Kart ve telefon kararı da sürgüyü denetler (bölüm 6, kural 8; kod `6`), ana kart sürgülüyken `7` ile açar. Kart kaydı ve paketler değişmedi |
 
 ## 10. Ortak kapılar (StayOn tarafı)
 

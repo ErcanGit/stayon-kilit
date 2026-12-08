@@ -90,7 +90,7 @@ def telefon(t: dict) -> list[str]:
         f"static const char* const TEL_K_LOBI = {s(t['oturum_anahtarlari']['lobi'])};",
         "struct TelefonVektor {",
         "  const char* ad; const char* istek; const char* anahtar; uint8_t sinama_var; uint32_t saat;",
-        "  uint32_t min_seri; uint8_t kara_adet; uint32_t kara[2][2]; uint8_t sonuc; uint32_t yeni_min_seri;",
+        "  uint32_t min_seri; uint8_t kara_adet; uint32_t kara[2][2]; uint8_t surgu; uint8_t sonuc; uint32_t yeni_min_seri;",
         "};",
         "static const TelefonVektor TELEFON_KARARLARI[] = {",
     ]
@@ -98,7 +98,7 @@ def telefon(t: dict) -> list[str]:
         assert len(d["kara"]) <= 2
         kara = ", ".join(f"{{{x}u, {y}u}}" for x, y in d["kara"]) or "{0u, 0u}"
         satir.append(f"    {{{s(d['ad'])}, {s(t['istekler'][d['istek']])}, {s(t['kilit_anahtarlari'][d['anahtar']])}, "
-                     f"{d['sinama_var']}, {d['saat']}u, {d['min_seri']}u, {len(d['kara'])}, {{{kara}}}, {d['sonuc']}, "
+                     f"{d['sinama_var']}, {d['saat']}u, {d['min_seri']}u, {len(d['kara'])}, {{{kara}}}, {d['surgu']}, {d['sonuc']}, "
                      f"{d['yeni_min_seri']}u}},")
     satir += ["};", ""]
     return satir
@@ -135,7 +135,8 @@ def kart(k: dict) -> list[str]:
         "",
         "struct KartKararVektor {",
         "  const char* ad; const char* kayit; const char* anahtar; const char* uid; uint32_t saat; uint32_t min_seri;",
-        "  uint8_t kat; uint8_t kara_adet; uint32_t kara[4][2]; uint8_t dnd; uint8_t sonuc; uint32_t yeni_min_seri;",
+        "  uint8_t kat; uint8_t kara_adet; uint32_t kara[4][2]; uint8_t dnd; uint8_t surgu; uint8_t sonuc;",
+        "  uint32_t yeni_min_seri;",
         "};",
         "static const KartKararVektor KART_KARARLARI[] = {",
     ]
@@ -145,7 +146,7 @@ def kart(k: dict) -> list[str]:
         satir.append(
             f"    {{{s(d['ad'])}, {s(k['kayitlar'][d['kayit']])}, {s(k['kilit_anahtarlari'][d['anahtar']])}, "
             f"{s(d['uid'])}, {d['saat']}u, {d['min_seri']}u, {d['kat']}, {len(d['kara'])}, {{{kara}}}, {d['dnd']}, "
-            f"{d['sonuc']}, {d['yeni_min_seri']}u}},")
+            f"{d['surgu']}, {d['sonuc']}, {d['yeni_min_seri']}u}},")
     ok = k["okuma"]
     satir += [
         "};",

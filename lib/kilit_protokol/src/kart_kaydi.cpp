@@ -11,6 +11,8 @@ const char* kartSonucAdi(uint8_t kod) {
   switch (kod) {
     case ACILDI: return "acildi";
     case MOTOR: return "motor";
+    case SURGULU: return "surgulu";
+    case ANA_SURGULU: return "surguluyken ana kart";
     case KART_OKUNAMADI: return "okunamadi";
     case KART_BICIM: return "bicim";
     case KART_YETKISIZ: return "yetkisiz";
@@ -57,7 +59,8 @@ void telefonYaniti(const uint8_t kTel[16], const uint8_t sinama[SINAMA_UZ], cons
 }
 
 uint8_t telefonKarar(const uint8_t* istek, size_t uz, const uint8_t* sinama, const uint8_t kilitAnahtari[16],
-                     const uint8_t kPer[16], uint32_t saat, const KartDurumu& d, bool dnd, uint32_t& yeniMinSeri) {
+                     const uint8_t kPer[16], uint32_t saat, const KartDurumu& d, bool dnd, bool surgu,
+                  uint32_t& yeniMinSeri) {
   yeniMinSeri = d.minSeri;
   if (!sinama) return TEL_SINAMA;
   if (!istek || uz != TEL_ISTEK_UZ) return KART_BICIM;
@@ -71,7 +74,7 @@ uint8_t telefonKarar(const uint8_t* istek, size_t uz, const uint8_t* sinama, con
   telefonYaniti(kTel, sinama, kayit, yanit);
   memset(kTel, 0, sizeof(kTel));
   if (!sabitEsit(yanit, KART_MAC_UZ, uid + 7, KART_MAC_UZ)) return KART_YETKISIZ;
-  return kartKarar(uid, kayit, kilitAnahtari, kPer, saat, d, dnd, yeniMinSeri);
+  return kartKarar(uid, kayit, kilitAnahtari, kPer, saat, d, dnd, surgu, yeniMinSeri);
 }
 
 static bool sifirMi(const uint8_t* p, size_t uz) {
@@ -107,7 +110,8 @@ bool kartCoz(const uint8_t r[KART_KAYIT_UZ], KartKaydi& k) {
 uint32_t kartKimligi(const uint8_t r[KART_KAYIT_UZ]) { return r[0] == KART_KAYIT_SURUM ? oku32(r + 4) : 0; }
 
 uint8_t kartKarar(const uint8_t uid[7], const uint8_t r[KART_KAYIT_UZ], const uint8_t kilitAnahtari[16],
-                  const uint8_t kPer[16], uint32_t saat, const KartDurumu& d, bool dnd, uint32_t& yeniMinSeri) {
+                  const uint8_t kPer[16], uint32_t saat, const KartDurumu& d, bool dnd, bool surgu,
+                  uint32_t& yeniMinSeri) {
   yeniMinSeri = d.minSeri;
   KartKaydi k;
   if (!kartCoz(r, k)) return KART_BICIM;
@@ -132,14 +136,14 @@ uint8_t kartKarar(const uint8_t uid[7], const uint8_t r[KART_KAYIT_UZ], const ui
   if (saat < k.baslangic) return KART_ERKEN;
   if (saat >= k.bitis) return KART_SURESI_DOLDU;
   if (k.tur == TUR_MISAFIR) {
-    if (sira == 0) {
-      if (k.seri < d.minSeri) return KART_IPTAL;
-      yeniMinSeri = k.seri;
-    }
+    if (sira == 0 && k.seri < d.minSeri) return KART_IPTAL;
+    if (surgu) return SURGULU;
+    if (sira == 0) yeniMinSeri = k.seri;
     return ACILDI;
   }
   if (!((k.katMaskesi >> d.kat) & 1)) return KART_KAT;
   if (k.tur == TUR_PERSONEL && dnd) return KART_DND;
+  if (surgu) return k.tur == TUR_ANA ? (uint8_t)ANA_SURGULU : (uint8_t)SURGULU;
   return ACILDI;
 }
 

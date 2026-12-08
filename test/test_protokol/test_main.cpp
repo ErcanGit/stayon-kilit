@@ -358,7 +358,7 @@ static void test_kart_kararlari() {
     d.karaAdet = v.kara_adet;
     for (uint8_t j = 0; j < v.kara_adet; ++j) d.kara[j] = KaraGirdi{v.kara[j][0], v.kara[j][1]};
     uint32_t yeni = 0;
-    const uint8_t kod = kartKarar(uid, kayit, anahtar, kPer, v.saat, d, v.dnd != 0, yeni);
+    const uint8_t kod = kartKarar(uid, kayit, anahtar, kPer, v.saat, d, v.dnd != 0, v.surgu != 0, yeni);
     TEST_ASSERT_EQUAL_MESSAGE(v.sonuc, kod, v.ad);
     TEST_ASSERT_EQUAL_UINT32_MESSAGE(v.yeni_min_seri, yeni, v.ad);
   }
@@ -380,7 +380,8 @@ static void test_telefon_kararlari() {
     d.karaAdet = v.kara_adet;
     for (uint8_t j = 0; j < v.kara_adet; ++j) d.kara[j] = KaraGirdi{v.kara[j][0], v.kara[j][1]};
     uint32_t yeni = 0;
-    const uint8_t kod = telefonKarar(istek, uz, v.sinama_var ? sinama : nullptr, anahtar, kPer, v.saat, d, false, yeni);
+    const uint8_t kod = telefonKarar(istek, uz, v.sinama_var ? sinama : nullptr, anahtar, kPer, v.saat, d, false,
+                                     v.surgu != 0, yeni);
     TEST_ASSERT_EQUAL_MESSAGE(v.sonuc, kod, v.ad);
     TEST_ASSERT_EQUAL_UINT32_MESSAGE(v.yeni_min_seri, yeni, v.ad);
     if (!strcmp(v.ad, "oda")) memcpy(oda, anahtar, 16);
@@ -436,14 +437,14 @@ static void test_tek_bayt_bozulmasi_acmaz() {
   hex(OKUMA_KAYIT, kayit);
   KartDurumu d;
   uint32_t yeni;
-  TEST_ASSERT_EQUAL(ACILDI, kartKarar(uid, kayit, oda, kPer, 1796000060u, d, false, yeni));
+  TEST_ASSERT_EQUAL(ACILDI, kartKarar(uid, kayit, oda, kPer, 1796000060u, d, false, false, yeni));
   // Odanın kilidi için: lobi MAC'i (bayt 28–35) dışındaki her bayt. Lobi MAC'ini bozmak yalnız lobiyi kapatır.
   for (size_t i = 0; i < KART_KAYIT_UZ; ++i) {
     if (i >= KART_BASLIK_UZ + KART_MAC_UZ && i < KART_BASLIK_UZ + 2 * KART_MAC_UZ) continue;
     static const uint8_t BITLER[2] = {0x01, 0x80};
     for (uint8_t x : BITLER) {
       kayit[i] ^= x;
-      TEST_ASSERT_NOT_EQUAL(ACILDI, kartKarar(uid, kayit, oda, kPer, 1796000060u, d, false, yeni));
+      TEST_ASSERT_NOT_EQUAL(ACILDI, kartKarar(uid, kayit, oda, kPer, 1796000060u, d, false, false, yeni));
       kayit[i] ^= x;
     }
   }

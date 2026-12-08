@@ -11,8 +11,8 @@ Kart kaydı UID'ye bağlıdır (MAC girdisinde UID var): kayıt başka karta kop
 import struct
 from dataclasses import dataclass, field
 
-from kilit_protokol import (ACILDI, ISLEM_KARA_EKLE, ISLEM_KARA_TEMIZLE, ISLEM_KAT, ISLEM_SERI, MOTOR, cmac,
-                            _esit)
+from kilit_protokol import (ACILDI, ISLEM_KARA_EKLE, ISLEM_KARA_TEMIZLE, ISLEM_KAT, ISLEM_SERI, MOTOR,
+                            SURGULU, _esit, cmac)
 
 KAYIT_SURUM = 1
 KAYIT_UZ = 64
@@ -26,7 +26,8 @@ TUR_ADLARI = {TUR_MISAFIR: "misafir", TUR_PERSONEL: "personel", TUR_ANA: "ana"}
 
 KARA_KAPASITE = 32
 
-# Kart sonuç kodları (BLE komut kodlarıyla çakışmaz: 0 açıldı, 5 motor ortak)
+# Kart sonuç kodları (BLE komut kodlarıyla çakışmaz: 0 açıldı, 5 motor, 6 sürgülü ortak)
+ANA_SURGULU = 7       # ana kart sürgülü kapıda kabul edildi, motor çalıştı (0 gibi açıldı sayılır)
 KART_OKUNAMADI = 10   # StayOn kartı değil ya da DESFire oturumu kurulamadı
 KART_BICIM = 11
 KART_YETKISIZ = 12    # bu kapı için MAC yok / tutmadı
@@ -39,7 +40,8 @@ KART_DND = 18         # personel kartı, "rahatsız etmeyin" açıkken
 KART_SAAT_YOK = 19    # kilidin saati ayarlanmamış; süre denetlenemez
 TEL_SINAMA = 20       # telefon: geçerli sınama yok (okunmadı, kullanıldı ya da süresi doldu)
 KART_SONUC_ADLARI = {
-    ACILDI: "açıldı", MOTOR: "motor", KART_OKUNAMADI: "okunamadı", KART_BICIM: "biçim", KART_YETKISIZ: "yetkisiz",
+    ACILDI: "açıldı", MOTOR: "motor", SURGULU: "sürgülü", ANA_SURGULU: "sürgülüyken ana kart",
+    KART_OKUNAMADI: "okunamadı", KART_BICIM: "biçim", KART_YETKISIZ: "yetkisiz",
     KART_ERKEN: "erken", KART_SURESI_DOLDU: "süresi doldu", KART_IPTAL: "iptal", KART_KARA: "kara liste",
     KART_KAT: "kat", KART_DND: "rahatsız etmeyin", KART_SAAT_YOK: "saat yok", TEL_SINAMA: "sınama yok",
 }
@@ -135,11 +137,12 @@ def coz(kayit: bytes) -> Kayit | None:
 
 
 def karar(uid: bytes, kayit: bytes, kilit_anahtari: bytes, k_per: bytes, saat: int, durum: KartDurumu,
-          dnd: bool) -> tuple[int, int]:
+          dnd: bool, surgu: bool = False) -> tuple[int, int]:
     """Kilidin kart kararı: (sonuç kodu, yeni min_seri).
 
     Sıra: biçim → imza → kara liste → saat → süre → (misafir, oda girişi) seri → (personel/ana) kat →
-    (personel) DND. Odanın kilidinde geçerli misafir kartının serisi min_seri'den büyükse min_seri ona çıkar:
+    (personel) DND → (misafir/personel) sürgü. Sürgülüyken seri ilerlemez; ana kart sürgüde de kabul edilir (ANA_SURGULU).
+    Odanın kilidinde geçerli misafir kartının serisi min_seri'den büyükse min_seri ona çıkar:
     yeni basılan kart eski kartı ilk kullanımda iptal eder. Ortak kapılarda seri denetlenmez.
     """
     k = coz(kayit)
@@ -165,15 +168,17 @@ def karar(uid: bytes, kayit: bytes, kilit_anahtari: bytes, k_per: bytes, saat: i
     if saat >= k.bitis:
         return KART_SURESI_DOLDU, durum.min_seri
     if k.tur == TUR_MISAFIR:
-        if sira == 0:
-            if k.seri < durum.min_seri:
-                return KART_IPTAL, durum.min_seri
-            return ACILDI, k.seri
-        return ACILDI, durum.min_seri
+        if sira == 0 and k.seri < durum.min_seri:
+            return KART_IPTAL, durum.min_seri
+        if surgu:
+            return SURGULU, durum.min_seri
+        return ACILDI, k.seri if sira == 0 else durum.min_seri
     if not (k.kat_maskesi >> durum.kat) & 1:
         return KART_KAT, durum.min_seri
     if k.tur == TUR_PERSONEL and dnd:
         return KART_DND, durum.min_seri
+    if surgu:
+        return (ANA_SURGULU if k.tur == TUR_ANA else SURGULU), durum.min_seri
     return ACILDI, durum.min_seri
 
 
@@ -197,7 +202,7 @@ def telefon_istegi(kayit: bytes, uid: bytes, k_tel: bytes, sinama: bytes) -> byt
 
 
 def telefon_karar(istek: bytes, sinama: bytes | None, kilit_anahtari: bytes, k_per: bytes, saat: int,
-                  durum: KartDurumu, dnd: bool) -> tuple[int, int]:
+                  durum: KartDurumu, dnd: bool, surgu: bool = False) -> tuple[int, int]:
     """Kilidin telefon kararı: sınama → biçim → yalnız misafir → yanıt → kart kararının aynısı (bölüm 6)."""
     if sinama is None or len(sinama) != SINAMA_UZ:
         return TEL_SINAMA, durum.min_seri
@@ -212,7 +217,7 @@ def telefon_karar(istek: bytes, sinama: bytes | None, kilit_anahtari: bytes, k_p
     k_tel = telefon_oturum_anahtari(kilit_anahtari, uid, kayit)
     if not _esit(telefon_yaniti(k_tel, sinama, kayit), yanit):
         return KART_YETKISIZ, durum.min_seri
-    return karar(uid, kayit, kilit_anahtari, k_per, saat, durum, dnd)
+    return karar(uid, kayit, kilit_anahtari, k_per, saat, durum, dnd, surgu)
 
 
 # ---- İmzalı BLE ayarlarının kart durumuna etkisi (islem 3–6, dogrula ACILDI dedikten sonra) ---------------------

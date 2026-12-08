@@ -61,7 +61,7 @@ def telefon_vektorleri() -> dict:
     istekler["uid_bozuk"] = bytes(bozuk)
     anahtarlar = {"oda": ANAHTAR, "lobi": LOBI, "baska": bytes(16)}
     S = ZAMAN + 60
-    durumlar = [  # ad, istek, kilit anahtarı, sınama var mı, saat, min_seri, kara
+    durumlar = [  # ad, istek, kilit anahtarı, sınama var mı, saat, min_seri, kara[, sürgü]
         ("oda", "oda", "oda", 1, S, 0, []),
         ("lobi", "lobi", "lobi", 1, S, 99, []),
         ("lobi_yaniti_odada", "lobi", "oda", 1, S, 0, []),
@@ -74,18 +74,21 @@ def telefon_vektorleri() -> dict:
         ("suresi_doldu", "oda", "oda", 1, ZAMAN + 86400, 0, []),
         ("iptal", "oda", "oda", 1, S, 6, []),
         ("kara", "oda", "oda", 1, S, 0, [(77, ZAMAN + 99)]),
+        ("surgulu", "oda", "oda", 1, S, 2, [], 1),            # seri ilerlemez
     ]
     kararlar = []
-    for ad, istek, anahtar, sinama_var, saat, min_seri, kara in durumlar:
+    for ad, istek, anahtar, sinama_var, saat, min_seri, kara, *ek in durumlar:
+        surgu = ek[0] if ek else 0
         du = kp.KartDurumu(min_seri=min_seri, kara=list(kara))
         kod, yeni = kp.telefon_karar(istekler[istek], sinama if sinama_var else None, anahtarlar[anahtar], K_PER,
-                                     saat, du, False)
+                                     saat, du, False, bool(surgu))
         kararlar.append({"ad": ad, "istek": istek, "anahtar": anahtar, "sinama_var": sinama_var, "saat": saat,
-                         "min_seri": min_seri, "kara": [list(g) for g in kara], "sonuc": kod, "yeni_min_seri": yeni})
+                         "min_seri": min_seri, "kara": [list(g) for g in kara], "surgu": surgu, "sonuc": kod,
+                         "yeni_min_seri": yeni})
     beklenen = {k["ad"]: k["sonuc"] for k in kararlar}
     assert beklenen == {"oda": 0, "lobi": 0, "lobi_yaniti_odada": 12, "baska_kapi": 12, "sinama_yok": 20,
                         "baska_sinama": 12, "personel_kaydi": 12, "kisa": 11, "uid_bozuk": 12,
-                        "suresi_doldu": 14, "iptal": 15, "kara": 16}, beklenen
+                        "suresi_doldu": 14, "iptal": 15, "kara": 16, "surgulu": 6}, beklenen
     return {"uid": uid.hex(), "kayit": kayit.hex(), "sinama": sinama.hex(),
             "oturum_anahtarlari": {"oda": k_oda.hex(), "lobi": k_lobi.hex()},
             "istekler": {k: v.hex() for k, v in istekler.items()},
@@ -126,7 +129,7 @@ def kart_vektorleri() -> dict:
     kayitlar["misafir_dolgu_bozuk"] = bytes(dolgu_bozuk)
     anahtarlar = {"oda": ANAHTAR, "lobi": LOBI, "baska": bytes(16)}
     S = ZAMAN + 60
-    durumlar = [  # ad, kayıt, kilit anahtarı, uid, saat, min_seri, kat, kara, dnd
+    durumlar = [  # ad, kayıt, kilit anahtarı, uid, saat, min_seri, kat, kara, dnd[, sürgü]
         ("misafir_oda", "misafir", "oda", UID, S, 0, 0, [], 0),
         ("misafir_oda_esit_seri", "misafir", "oda", UID, S, 5, 0, [], 0),
         ("misafir_iptal", "misafir", "oda", UID, S, 6, 0, [], 0),
@@ -146,13 +149,23 @@ def kart_vektorleri() -> dict:
         ("ana_dnd", "ana", "oda", UID, S, 0, 2, [], 1),
         ("ana_yanlis_kat", "ana", "oda", UID, S, 0, 1, [], 0),
         ("personel_kara", "personel", "oda", UID, S, 0, 1, [(30, ZAMAN)], 0),
+        ("misafir_surgulu", "misafir", "oda", UID, S, 2, 0, [], 0, 1),          # seri ilerlemez
+        ("misafir_iptal_surgulu", "misafir", "oda", UID, S, 6, 0, [], 0, 1),    # sürgü en son bakılır
+        ("personel_surgulu", "personel", "oda", UID, S, 0, 2, [], 0, 1),
+        ("personel_dnd_surgulu", "personel", "oda", UID, S, 0, 2, [], 1, 1),
+        ("ana_surgulu", "ana", "oda", UID, S, 0, 2, [], 0, 1),                  # ana kart açar, ayrı kodla bildirir
+        ("ana_dnd_surgulu", "ana", "oda", UID, S, 0, 2, [], 1, 1),
+        ("ana_yanlis_kat_surgulu", "ana", "oda", UID, S, 0, 1, [], 0, 1),
     ]
     kararlar = []
-    for ad, kayit, anahtar, uid, saat, min_seri, kat, kara, dnd in durumlar:
+    for ad, kayit, anahtar, uid, saat, min_seri, kat, kara, dnd, *ek in durumlar:
+        surgu = ek[0] if ek else 0
         du = kp.KartDurumu(min_seri=min_seri, kat=kat, kara=list(kara))
-        kod, yeni = kp.karar(uid, kayitlar[kayit], anahtarlar[anahtar], K_PER, saat, du, bool(dnd))
+        kod, yeni = kp.karar(uid, kayitlar[kayit], anahtarlar[anahtar], K_PER, saat, du, bool(dnd),
+                             bool(surgu))
         kararlar.append({"ad": ad, "kayit": kayit, "anahtar": anahtar, "uid": uid.hex(), "saat": saat,
                          "min_seri": min_seri, "kat": kat, "kara": [list(g) for g in kara], "dnd": dnd,
+                         "surgu": surgu,
                          "sonuc": kod, "yeni_min_seri": yeni})
     beklenen = {k["ad"]: k["sonuc"] for k in kararlar}
     assert beklenen == {
@@ -160,7 +173,9 @@ def kart_vektorleri() -> dict:
         "misafir_baska_kapi": 12, "misafir_baska_uid": 12, "misafir_erken": 13, "misafir_suresi_doldu": 14,
         "misafir_saat_yok": 19, "misafir_kara": 16, "misafir_dnd": 0, "misafir_seri_bozuk": 12,
         "misafir_dolgu_bozuk": 11, "personel_kat": 0, "personel_yanlis_kat": 17, "personel_dnd": 18, "ana_dnd": 0,
-        "ana_yanlis_kat": 17, "personel_kara": 16}, beklenen
+        "ana_yanlis_kat": 17, "personel_kara": 16, "misafir_surgulu": 6, "misafir_iptal_surgulu": 15,
+        "personel_surgulu": 6, "personel_dnd_surgulu": 18, "ana_surgulu": 7, "ana_dnd_surgulu": 7,
+        "ana_yanlis_kat_surgulu": 17}, beklenen
 
     # DESFire transkripti: kilidin okuması (sabit RndA, RndB, TI). Kilit testleri aynı APDU'ları göndermeli.
     kart = d.SanalKart(UID, rastgele=os.urandom)
