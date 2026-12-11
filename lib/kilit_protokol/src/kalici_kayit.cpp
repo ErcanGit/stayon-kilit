@@ -4,6 +4,8 @@
 
 namespace kilit {
 
+static constexpr size_t KAYIT_KAPI = 88 + 8 * KARA_KAPASITE;  // 344: kara listeden sonraki ilk bayt
+
 uint32_t crc32(const uint8_t* p, size_t uz) {
   uint32_t c = 0xFFFFFFFFu;
   for (size_t i = 0; i < uz; ++i) {
@@ -34,6 +36,7 @@ void kayitYaz(const KaliciKayit& k, uint8_t c[KAYIT_UZ]) {
     yaz32(c + 88 + 8 * i, k.kart.kara[i].kartId);
     yaz32(c + 92 + 8 * i, k.kart.kara[i].bitis);
   }
+  c[KAYIT_KAPI] = (uint8_t)((k.kapiKaynagi & 3) | (k.kapiTers ? 4 : 0));
   yaz32(c + KAYIT_UZ - 4, crc32(c, KAYIT_UZ - 4));
 }
 
@@ -63,6 +66,8 @@ bool kayitOku(const uint8_t* v, size_t uz, KaliciKayit& k) {
       y.kart.kara[i].kartId = oku32(v + 88 + 8 * i);
       y.kart.kara[i].bitis = oku32(v + 92 + 8 * i);
     }
+    y.kapiKaynagi = v[KAYIT_KAPI] & 3;
+    y.kapiTers = v[KAYIT_KAPI] & 4;
   }
   k = y;
   return true;

@@ -122,7 +122,7 @@ olay anahtarı. Değişiklikte 3 sn boyunca sık, sonra her 60 sn'de bir yayınl
 | BTHome nesnesi | Kimlik | Değer |
 |---|---|---|
 | Pil | `0x01` | % |
-| Kapı | `0x1A` | 0 kapalı, 1 açık |
+| Kapı | `0x1A` | 0 kapalı, 1 açık. Kilidin kapı kaynağı ayarsızsa (konsol `kapi yok`) **nesne yoktur**; paket 2 bayt kısalır, RCU kapıyı bilinmiyor sayar |
 | Kilit (sürgü) | `0x20` | BTHome anlamıyla: **0 kilitli (sürgü atılmış)**, 1 açık |
 | Kart olayı (F1) | `0x54` (ham veri), uzunluk 7 | `olay_no(2) \| kod(1) \| kart_id(4)`, küçük uçlu |
 

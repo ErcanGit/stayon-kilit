@@ -265,7 +265,7 @@ bool calisiyor() { return desen != nullptr; }
 // =====================================================================================================
 namespace anahtarlar {
 
-static const uint8_t PINLER[5] = {pin::KOL, pin::DIL, pin::SURGU, pin::MEKANIK_ANAHTAR, pin::KURCALAMA};
+static const uint8_t PINLER[6] = {pin::KOL, pin::DIL, pin::SURGU, pin::MEKANIK_ANAHTAR, pin::KURCALAMA, pin::KAPI};
 static constexpr uint32_t SICRAMA_MS = 30;
 
 static volatile bool degisti = true;  // açılışta bir kez oku
@@ -297,9 +297,11 @@ bool isle(Durum& yeni) {
   d.surgu = etkin(pin::SURGU);
   d.mekanik = etkin(pin::MEKANIK_ANAHTAR);
   d.kurcalama = etkin(pin::KURCALAMA);
+  d.kapi = etkin(pin::KAPI);
   d.okundu = true;
   const bool fark = !durum.okundu || d.kol != durum.kol || d.dil != durum.dil || d.surgu != durum.surgu ||
-                    d.mekanik != durum.mekanik || d.kurcalama != durum.kurcalama;
+                    d.mekanik != durum.mekanik || d.kurcalama != durum.kurcalama ||
+                    d.kapi != durum.kapi;
   durum = d;
   if (fark) yeni = d;
   return fark;

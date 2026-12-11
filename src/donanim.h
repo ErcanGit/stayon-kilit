@@ -2,6 +2,7 @@
 // Kilidin donanım modülleri (Arduino/Bluefruit). Protokol kararları lib/kilit_protokol'da.
 #include <Arduino.h>
 #include "kalici_kayit.h"
+#include "kapi_kaynagi.h"
 #include "kart_kaydi.h"
 #include "kilit_protokol.h"
 #include "olay_yayini.h"
@@ -47,10 +48,11 @@ void isle();
 bool calisiyor();
 }  // namespace gosterge
 
-// ---- Kilidin anahtarları (5 giriş, kesmeyle) ----
+// ---- Kilidin anahtarları (6 giriş, kesmeyle) ----
 namespace anahtarlar {
 struct Durum {
   bool kol = false, dil = false, surgu = false, mekanik = false, kurcalama = false;
+  bool kapi = false;  // J6: tetik dili ya da hall sensörü (kapi_kaynagi.h)
   bool okundu = false;
 };
 void baslat();

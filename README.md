@@ -56,7 +56,8 @@ powershell -ExecutionPolicy Bypass -File araclar\native-test-docker.ps1
 | `olay_anahtari <32 hex>` | BTHome olay yayını anahtarı. Gateway'deki `kilit_olay_anahtari` ile aynı olmalı |
 | `kart_anahtarlari <32 hex> <32 hex>` | Otelin kart anahtarları: K_oku ve K_per (Protokol bölüm 1) |
 | `kat <0–63>` | Kilidin katı (personel kartı kapsamı) |
-| `durum` | Sürüm, MAC (gateway kurulumuna yazılır), anahtar var/yok, son sayaç, saat, DND, pil, anahtarlar, motor |
+| `kapi <yok\|dil\|tetik\|hall> [ters]` | Kapı açık / kapalı bilgisinin kaynağı (kilit gövdesine göre). `tetik`: yardımcı dil anahtarı, `hall`: hall sensörü + mıknatıs (ikisi de J6, P1.07). `dil` ana dildir, kapı açıkken de dışarıda olduğu için önerilmez. `yok` (varsayılan): kapı nesnesi yayınlanmaz. `ters` etkin anlamını çevirir. `sifirla` bu ayarı silmez |
+| `durum` | Sürüm, MAC (gateway kurulumuna yazılır), anahtar var/yok, son sayaç, saat, DND, pil, anahtarlar, kapı kaynağı ve durumu, motor |
 | `ac` | İmzasız açma. **Yalnız geliştirme derlemesinde** (`-DKILIT_GELISTIRME=1`, `env:dk`'da açık) |
 | `sifirla` | Anahtarlar, sayaç ve saat silinir (fabrika ayarı) |
 | `yardim` | Komut listesi |
@@ -100,7 +101,8 @@ Kartta denenecekler:
   değişimi yapmalı** (protokolün en uzun komutu için ≥ 88; kilit 247'ye kadar kabul eder).
 - BTHome yayınını RCU'nun mevcut çözücüsünün açması (adres türü **rastgele statik**; MAC `durum`'da görünür).
 - Motor darbe süreleri (`ACMA_DARBE_MS`, `ACIK_KALMA_MS`, `KAPAMA_DARBE_MS`) deneme kilidinin motoruna göre.
-- Anahtarların etkin seviyesi (`KILIT_ANAHTAR_ETKIN`) ve "dil etkin = kapı kapalı" varsayımı.
+- Anahtarların etkin seviyesi (`KILIT_ANAHTAR_ETKIN`); kapı girişinde tetik dili anahtarı ve hall sensörü (mıknatıs
+  aralığı, çelik karşılık), gerekirse `kapi ... ters`.
 - Pil ölçümü (10 MΩ / 4,7 MΩ bölücüyle ADC doğruluğu), pil yüzdesi eğrisi.
 - Uyku akımı: anahtar kesmeleri GPIOTE IN olayı kullanır; yüksekse PORT/SENSE olayına geçilir (F2 ölçümü).
 - DK'da P0.11/P0.12 (motor) ve P0.24/P0.25 (sarı LED, buzzer) DK düğmelerine bağlıdır; düğmelere basılmamalı.

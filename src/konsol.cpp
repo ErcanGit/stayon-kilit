@@ -4,6 +4,7 @@
 //   olay_anahtari <32 hex>  BTHome olay yayını anahtarı
 //   kart_anahtarlari <K_oku 32 hex> <K_per 32 hex>   DESFire okuma ve personel kartı anahtarları (otel geneli)
 //   kat <0-63>              kilidin katı (personel kartı kapsamı); kurulumdan sonra imzalı BLE ayarıyla da değişir
+//   kapi <yok|dil|tetik|hall> [ters]   kapı açık/kapalı bilgisinin kaynağı (kilit gövdesine göre, kapi_kaynagi.h)
 //   durum                   kimlik, sayaç, saat, anahtarlar, pil
 //   ac                      imzasız açma (yalnız KILIT_GELISTIRME derlemesinde)
 //   sifirla                 anahtarlar, sayaç ve saat silinir (fabrika ayarı)
@@ -18,7 +19,7 @@ static size_t uz = 0;
 
 static void yardim() {
   Serial.println("komutlar: anahtar <32 hex> | olay_anahtari <32 hex> | kart_anahtarlari <32 hex> <32 hex> |");
-  Serial.println("          kat <0-63> | durum | ac | sifirla | yardim");
+  Serial.println("          kat <0-63> | kapi <yok|dil|tetik|hall> [ters] | durum | ac | sifirla | yardim");
 }
 
 static bool anahtarOku(const char* arg, uint8_t hedef[16]) {
@@ -49,8 +50,11 @@ static void durumYazdir() {
   Serial.printf("kart       kat %u, min seri %lu, kara liste %u/%u\n", kayit.kart.kat,
                 (unsigned long)kayit.kart.minSeri, kayit.kart.karaAdet, (unsigned)KARA_KAPASITE);
   Serial.printf("pil        %u mV (%%%u)\n", d.pilMv, pilYuzdesi(d.pilMv));
-  Serial.printf("anahtarlar kol %d dil %d surgu %d mekanik %d kurcalama %d\n", a.kol, a.dil, a.surgu, a.mekanik,
-                a.kurcalama);
+  Serial.printf("anahtarlar kol %d dil %d surgu %d mekanik %d kurcalama %d kapi %d\n", a.kol, a.dil, a.surgu,
+                a.mekanik, a.kurcalama, a.kapi);
+  const KapiBilgisi k = kapiDurumu(kayit.kapiKaynagi, kayit.kapiTers, a.okundu, a.dil, a.kapi);
+  Serial.printf("kapi       kaynak %s%s, %s\n", kapiKaynagiAdi(kayit.kapiKaynagi), kayit.kapiTers ? " (ters)" : "",
+                !k.biliniyor ? "bilinmiyor" : (k.acik ? "acik" : "kapali"));
   Serial.printf("motor      %s\n", motor::durumAdi());
   Serial.printf("ble        %s\n", ble::bagli() ? "bagli" : "yayinda");
 }
@@ -95,6 +99,25 @@ static void calistir(char* s) {
     }
     kayit.kart.kat = (uint8_t)kat;
     Serial.println(kayitKaydet() ? "tamam: kat kaydedildi" : "HATA: kaydedilemedi");
+  } else if (!strcmp(s, "kapi")) {
+    char* ikinci = arg ? strchr(arg, ' ') : nullptr;
+    if (ikinci) {
+      *ikinci++ = 0;
+      while (*ikinci == ' ') ++ikinci;
+    }
+    int kaynak = -1;
+    for (uint8_t i = KAPI_AYARSIZ; i <= KAPI_HALL; ++i)
+      if (arg && !strcmp(arg, kapiKaynagiAdi(i))) kaynak = i;
+    const bool ters = ikinci && !strcmp(ikinci, "ters");
+    if (kaynak < 0 || (ikinci && *ikinci && !ters)) {
+      Serial.println("hata: kapi <yok|dil|tetik|hall> [ters] bekleniyor");
+      return;
+    }
+    kayit.kapiKaynagi = (uint8_t)kaynak;
+    kayit.kapiTers = ters;
+    Serial.println(kayitKaydet() ? "tamam: kapi kaynagi kaydedildi" : "HATA: kaydedilemedi");
+    if (kaynak == KAPI_DIL) Serial.println("uyari: ana dil kapi acikken de disarida; tetik ya da hall onerilir");
+    olayYenile();
   } else if (!strcmp(s, "durum")) {
     durumYazdir();
   } else if (!strcmp(s, "ac")) {
@@ -108,9 +131,14 @@ static void calistir(char* s) {
   } else if (!strcmp(s, "sifirla")) {
     kalici::sil();
     // Olay sayacının ayrılmış üst sınırı korunur: BTHome sayacı sıfırlamada da geri gitmez.
+    // Kapı kaynağı donanıma bağlıdır (gövde, sensör), anahtar değildir: korunur.
     const uint32_t olaySayac = kayit.olaySayac;
+    const uint8_t kapiKaynagi = kayit.kapiKaynagi;
+    const bool kapiTers = kayit.kapiTers;
     kayit = KaliciKayit();
     kayit.olaySayac = olaySayac;
+    kayit.kapiKaynagi = kapiKaynagi;
+    kayit.kapiTers = kapiTers;
     saat::sifirla();
     kayitKaydet();
     olayYenile();

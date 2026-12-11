@@ -11,7 +11,7 @@ namespace kilit {
 constexpr uint16_t BTHOME_UUID = 0xFCD2;
 constexpr uint8_t BTHOME_BILGI_SIFRELI = 0x41;  // sürüm 2 (bit 5–7) + şifreli (bit 0)
 constexpr size_t OLAY_NESNE_UZ = 6;              // 0x01 pil, 0x1A kapı, 0x20 kilit — her biri 1 bayt
-constexpr size_t OLAY_PAKET_UZ = 1 + OLAY_NESNE_UZ + 8;  // 15: kart olayı yokken
+constexpr size_t OLAY_PAKET_UZ = 1 + OLAY_NESNE_UZ + 8;  // 15: kart olayı yokken (kapı bilinmiyorsa 13)
 // Kart olayı (F1): BTHome ham veri nesnesi 0x54, uzunluk 7: olay_no(2) | kod(1) | kart_id(4), küçük uçlu.
 constexpr uint8_t BTHOME_HAM = 0x54;
 constexpr size_t KART_OLAYI_UZ = 7;
@@ -26,6 +26,7 @@ struct KartOlayi {
 
 struct OlayDurumu {
   uint8_t pilYuzde = 0;    // 0–100
+  bool kapiBiliniyor = true;  // false: kapı kaynağı ayarsız, 0x1A nesnesi yayınlanmaz
   bool kapiAcik = false;   // 0x1A: 0 kapalı, 1 açık
   bool surguKilitli = false;  // 0x20 BTHome anlamıyla: 0 kilitli (sürgü atılmış), 1 açık
   KartOlayi kart;

@@ -8,12 +8,16 @@ namespace kilit {
 size_t olayPaketi(const uint8_t mac[6], const uint8_t anahtar[16], const OlayDurumu& d, uint32_t sayac,
                   uint8_t cikti[OLAY_PAKET_EN_COK]) {
   // BTHome nesneleri kimliğe göre artan sırada olmalı.
-  uint8_t nesneler[OLAY_NESNE_UZ + 2 + KART_OLAYI_UZ] = {
-      0x01, (uint8_t)(d.pilYuzde > 100 ? 100 : d.pilYuzde),
-      0x1A, (uint8_t)(d.kapiAcik ? 1 : 0),
-      0x20, (uint8_t)(d.surguKilitli ? 0 : 1),
-  };
-  size_t n = OLAY_NESNE_UZ;
+  uint8_t nesneler[OLAY_NESNE_UZ + 2 + KART_OLAYI_UZ];
+  size_t n = 0;
+  nesneler[n++] = 0x01;
+  nesneler[n++] = (uint8_t)(d.pilYuzde > 100 ? 100 : d.pilYuzde);
+  if (d.kapiBiliniyor) {  // kapı kaynağı ayarsızsa nesne yok: RCU kapıyı "bilinmiyor" sayar
+    nesneler[n++] = 0x1A;
+    nesneler[n++] = (uint8_t)(d.kapiAcik ? 1 : 0);
+  }
+  nesneler[n++] = 0x20;
+  nesneler[n++] = (uint8_t)(d.surguKilitli ? 0 : 1);
   if (d.kart.no != 0) {
     nesneler[n++] = BTHOME_HAM;
     nesneler[n++] = (uint8_t)KART_OLAYI_UZ;

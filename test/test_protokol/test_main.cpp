@@ -10,6 +10,7 @@
 #include "kart_kaydi.h"
 #include "kilit_protokol.h"
 #include "olay_yayini.h"
+#include "kapi_kaynagi.h"
 #include "vektorler.h"
 
 using namespace kilit;
@@ -181,6 +182,50 @@ static void test_olay_paketi() {
   TEST_ASSERT_EQUAL_HEX8_ARRAY(nesneler, acik, OLAY_NESNE_UZ);
 }
 
+// Kapı kaynağı ayarsızsa 0x1A nesnesi yok (13 bayt); beklenen Python AESCCM ile üretildi.
+static void test_olay_paketi_kapisiz() {
+  uint8_t anahtar[16], mac[6], beklenen[13], c[OLAY_PAKET_EN_COK];
+  hex("00112233445566778899aabbccddeeff", anahtar);
+  hex("c0ffee123456", mac);
+  hex("411369ef58070000005cd599f9", beklenen);
+  OlayDurumu d;
+  d.pilYuzde = 85;
+  d.kapiBiliniyor = false;
+  d.kapiAcik = true;  // yok sayılır
+  d.surguKilitli = true;
+  TEST_ASSERT_EQUAL(13, olayPaketi(mac, anahtar, d, 7, c));
+  TEST_ASSERT_EQUAL_HEX8_ARRAY(beklenen, c, 13);
+}
+
+// Kapı kaynağı: ayarsız → bilinmiyor; dil / tetik / hall; ters anlamı çevirir; okunmamışsa bilinmiyor.
+static void test_kapi_kaynagi() {
+  KapiBilgisi b = kapiDurumu(KAPI_AYARSIZ, false, true, true, true);
+  TEST_ASSERT_FALSE(b.biliniyor);
+  b = kapiDurumu(KAPI_TETIK, false, false, true, true);
+  TEST_ASSERT_FALSE(b.biliniyor);
+  b = kapiDurumu(7, false, true, true, true);
+  TEST_ASSERT_FALSE(b.biliniyor);
+  // dil: dil anahtarı etkin = kapalı; kapı girişi yok sayılır
+  b = kapiDurumu(KAPI_DIL, false, true, true, false);
+  TEST_ASSERT_TRUE(b.biliniyor && !b.acik);
+  b = kapiDurumu(KAPI_DIL, false, true, false, true);
+  TEST_ASSERT_TRUE(b.biliniyor && b.acik);
+  // tetik / hall: kapı girişi etkin = kapalı; dil yok sayılır
+  const uint8_t kaynaklar[] = {KAPI_TETIK, KAPI_HALL};
+  for (uint8_t k : kaynaklar) {
+    b = kapiDurumu(k, false, true, false, true);
+    TEST_ASSERT_TRUE(b.biliniyor && !b.acik);
+    b = kapiDurumu(k, false, true, true, false);
+    TEST_ASSERT_TRUE(b.biliniyor && b.acik);
+    b = kapiDurumu(k, true, true, false, true);   // ters: etkin = açık
+    TEST_ASSERT_TRUE(b.biliniyor && b.acik);
+    b = kapiDurumu(k, true, true, false, false);
+    TEST_ASSERT_TRUE(b.biliniyor && !b.acik);
+  }
+  TEST_ASSERT_EQUAL_STRING("yok", kapiKaynagiAdi(KAPI_AYARSIZ));
+  TEST_ASSERT_EQUAL_STRING("hall", kapiKaynagiAdi(KAPI_HALL));
+}
+
 // Kart olayı (0x54) olay paketinde: vektörler Python referansından (kart_protokol.olay_paketi).
 static void test_kart_olayi_paketi() {
   for (const OlayVektor& v : OLAYLAR) {
@@ -236,6 +281,21 @@ static void test_kalici_kayit() {
   TEST_ASSERT_EQUAL_UINT32(12345, o.sonSayac);
   TEST_ASSERT_EQUAL_UINT32(1796000000u, o.saat);
   TEST_ASSERT_EQUAL_UINT32(640, o.olaySayac);
+  // Kapı kaynağı varsayılan ayarsız; yazılıp okunur
+  TEST_ASSERT_EQUAL(KAPI_AYARSIZ, o.kapiKaynagi);
+  TEST_ASSERT_FALSE(o.kapiTers);
+  {
+    KaliciKayit kk = k;
+    kk.kapiKaynagi = KAPI_HALL;
+    kk.kapiTers = true;
+    uint8_t bb[KAYIT_UZ];
+    kayitYaz(kk, bb);
+    TEST_ASSERT_EQUAL_HEX8(0x07, bb[344]);
+    KaliciKayit oo;
+    TEST_ASSERT_TRUE(kayitOku(bb, KAYIT_UZ, oo));
+    TEST_ASSERT_EQUAL(KAPI_HALL, oo.kapiKaynagi);
+    TEST_ASSERT_TRUE(oo.kapiTers);
+  }
   // Tek bit bozulması ya da yanlış uzunluk: reddedilir ve hedef değişmez.
   b[40] ^= 1;
   KaliciKayit bos;
@@ -557,6 +617,8 @@ int main() {
   RUN_TEST(test_sabit_esit);
   RUN_TEST(test_durum_paketi);
   RUN_TEST(test_olay_paketi);
+  RUN_TEST(test_olay_paketi_kapisiz);
+  RUN_TEST(test_kapi_kaynagi);
   RUN_TEST(test_kart_olayi_paketi);
   RUN_TEST(test_pil_yuzdesi);
   RUN_TEST(test_kalici_kayit);

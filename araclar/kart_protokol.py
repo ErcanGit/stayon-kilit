@@ -291,12 +291,14 @@ def kart_olayi_metni_coz(metin: str) -> tuple[int, int, int] | None:
     return no, kod, kart_id
 
 
-def olay_paketi(mac: bytes, anahtar: bytes, pil: int, kapi_acik: bool, surgu_kilitli: bool, sayac: int,
+def olay_paketi(mac: bytes, anahtar: bytes, pil: int, kapi_acik: bool | None, surgu_kilitli: bool, sayac: int,
                 kart: tuple[int, int, int] | None = None) -> bytes:
     """Kilidin şifreli BTHome hizmet verisi (UUID'siz): bilgi | şifreli nesneler | sayaç(4) | MIC(4).
-    mac görünen sırayla. kart = (olay_no, kod, kart_id); no 0 ya da None ise nesne eklenmez."""
+    mac görünen sırayla. kart = (olay_no, kod, kart_id); no 0 ya da None ise nesne eklenmez.
+    kapi_acik None: kilidin kapı kaynağı ayarsız, 0x1A nesnesi yok."""
     from cryptography.hazmat.primitives.ciphers.aead import AESCCM
-    nesneler = bytes([0x01, min(pil, 100), 0x1A, 1 if kapi_acik else 0, 0x20, 0 if surgu_kilitli else 1])
+    kapi = b"" if kapi_acik is None else bytes([0x1A, 1 if kapi_acik else 0])
+    nesneler = bytes([0x01, min(pil, 100)]) + kapi + bytes([0x20, 0 if surgu_kilitli else 1])
     if kart and kart[0]:
         nesneler += bytes([BTHOME_HAM, KART_OLAYI_UZ]) + kart_olayi_paketle(*kart)
     s = struct.pack("<I", sayac)

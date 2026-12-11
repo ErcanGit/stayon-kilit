@@ -54,8 +54,10 @@ static OlayDurumu olayDurumu() {
   const anahtarlar::Durum& a = anahtarlar::simdiki();
   OlayDurumu d;
   d.pilYuzde = pilYuzdesi(sonPilMv);
-  // Dil anahtarı etkin = kapı kapalı (dil karşılıkta). Deneme kilidinde doğrulanmalı.
-  d.kapiAcik = a.okundu && !a.dil;
+  // Kaynak kurulumda seçilir (konsol "kapi"); ayarsızsa kapı bilinmiyor, 0x1A yayınlanmaz.
+  const KapiBilgisi k = kapiDurumu(kayit.kapiKaynagi, kayit.kapiTers, a.okundu, a.dil, a.kapi);
+  d.kapiBiliniyor = k.biliniyor;
+  d.kapiAcik = k.acik;
   d.surguKilitli = surgulu();
   d.kart = sonKartOlayi;
   return d;
@@ -254,8 +256,8 @@ void loop() {
 
   anahtarlar::Durum yeni;
   if (anahtarlar::isle(yeni)) {
-    Serial.printf("anahtarlar: kol %d dil %d surgu %d mekanik %d kurcalama %d\n", yeni.kol, yeni.dil, yeni.surgu,
-                  yeni.mekanik, yeni.kurcalama);
+    Serial.printf("anahtarlar: kol %d dil %d surgu %d mekanik %d kurcalama %d kapi %d\n", yeni.kol, yeni.dil,
+                  yeni.surgu, yeni.mekanik, yeni.kurcalama, yeni.kapi);
     olayYenile();
     ble::durumYaz(durumTopla());
   }

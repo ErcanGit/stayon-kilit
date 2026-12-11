@@ -41,6 +41,10 @@ constexpr uint8_t DIL = KILIT_PIN(1, 2);          // kapı kapandı / kilitlendi
 constexpr uint8_t SURGU = KILIT_PIN(1, 3);        // gizlilik sürgüsü
 constexpr uint8_t MEKANIK_ANAHTAR = KILIT_PIN(1, 4);  // acil açılış
 constexpr uint8_t KURCALAMA = KILIT_PIN(1, 5);
+// J6 kapı (3 pin: 3V3, KAPI, GND; seri 10 kΩ + ESD). Tetik dili anahtarı KAPI–GND arasına; açık-drenaj hall
+// sensörü 3V3 ile beslenir, çıkışı KAPI'ya. İkisi de iç çekmeyle okunur; hangisinin takılı olduğu kalıcı ayardadır
+// (konsol "kapi"). Mıknatıs / tetik basılıyken giriş düşük = etkin.
+constexpr uint8_t KAPI = KILIT_PIN(1, 7);
 
 // J4 gösterge
 constexpr uint8_t LED_KIRMIZI = KILIT_PIN(0, 22);
