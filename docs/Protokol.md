@@ -122,7 +122,7 @@ olay anahtarı. Değişiklikte 3 sn boyunca sık, sonra her 60 sn'de bir yayınl
 | BTHome nesnesi | Kimlik | Değer |
 |---|---|---|
 | Pil | `0x01` | % |
-| Kapı | `0x1A` | 0 kapalı, 1 açık. Kilidin kapı kaynağı ayarsızsa (konsol `kapi yok`) **nesne yoktur**; paket 2 bayt kısalır, RCU kapıyı bilinmiyor sayar |
+| Kapı | `0x1A` | 0 kapalı, 1 açık. Kilit 0.6.0'dan itibaren kapı kaynağı ayarsızsa (konsol `kapi yok`) **nesne yoktur**; paket 2 bayt kısalır, RCU kapıyı bilinmiyor sayar |
 | Kilit (sürgü) | `0x20` | BTHome anlamıyla: **0 kilitli (sürgü atılmış)**, 1 açık |
 | Kart olayı (F1) | `0x54` (ham veri), uzunluk 7 | `olay_no(2) \| kod(1) \| kart_id(4)`, küçük uçlu |
 
@@ -228,6 +228,7 @@ Bir kartın türetilmiş anahtarı sızsa bile yalnız o kart etkilenir.
 | 1 + F1 (kilit 0.3.0) | Olay yayınında kart olayı (bölüm 5, BTHome `0x54`); kartsız paket değişmedi |
 | 1 + F1 (kilit 0.4.0) | Sonuç kodu `6` sürgülü. Eski kilit sürgülü odada `0` döner; StayOn kendi sürgü bilgisiyle personeli önceden uyarır. Telefon anahtarı (bölüm 11): `sinama` ve `telefon` nitelikleri, kart sonucu `20`, yayın adı `STK-xxxxxx` |
 | 1 + F1 (kilit 0.5.0) | Kart ve telefon kararı da sürgüyü denetler (bölüm 6, kural 8; kod `6`), ana kart sürgülüyken `7` ile açar. Kart kaydı ve paketler değişmedi |
+| 1 + F1 (kilit 0.6.0) | Kapı kaynağı ayarı (konsol `kapi`: tetik dili ya da hall sensörü, `ters`). Ayarsız kilitte olay yayınında kapı nesnesi `0x1A` yoktur (paket 2 bayt kısa); eski kilit kapıyı ana dilden yayınlar. Komutlar ve kart kaydı değişmedi |
 
 ## 10. Ortak kapılar (StayOn tarafı)
 

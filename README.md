@@ -10,8 +10,8 @@ sonucu bildirir. Sürgü, kapı ve pil değişiklikleri şifreli BTHome yayını
 - Python referans uygulaması: [araclar/kilit_protokol.py](araclar/kilit_protokol.py)
 - Tasarım ve donanım: `stayon-rcu/docs/Kilit-Modulu-Prototip-Taslagi.md`
 
-**Durum: F0 + F1 yazılımı (0.5.0).** İmzalı telefon/konsol açması, DND ayarı, DESFire kartla çevrimdışı açma (CLRC663),
-kart serisi, kara liste, kart olayı yayını ve ağ yokken telefonla açma yazıldı. Yazılım güncelleme ve düşük güçlü kart
+**Durum: F0 + F1 yazılımı (0.6.0).** İmzalı telefon/konsol açması, DND ayarı, DESFire kartla çevrimdışı açma (CLRC663),
+kart serisi, kara liste, kart olayı yayını, ağ yokken telefonla açma ve kapı kaynağı ayarı (tetik dili / hall, 0.6.0) yazıldı. Yazılım güncelleme ve düşük güçlü kart
 algılama F2'de. Donanım henüz alınmadı: kod derlenir ve protokol birim testlerinden geçer, kartta denenmedi.
 
 ## 1. Derleme ve test
